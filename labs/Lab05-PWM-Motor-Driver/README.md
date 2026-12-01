@@ -1,37 +1,37 @@
-# Lab 05 — PWM và driver động cơ
+# Lab 05 — PWM and Motor Drivers
 
-## Mục tiêu
+## Objectives
 
-Hiểu PWM 8-bit, duty threshold, lựa chọn RPWM/LPWM và ngắt enable an toàn.
+Understand 8-bit PWM, duty thresholds, RPWM/LPWM selection, and safe use of the enable input to disable the outputs.
 
-## Tệp tham khảo
+## Reference Files
 
-- `project/src/motor_4_banh_doc_lap.v` — bốn PWM output và direction mask.
-- Pinout: `project/src/robot_gamepad_v4.cst`.
+- [`project/src/motor_4_banh_doc_lap.v`](../../project/src/motor_4_banh_doc_lap.v) — four PWM outputs and the direction mask.
+- Pinout: [`project/src/robot_gamepad_v4.cst`](../../project/src/robot_gamepad_v4.cst).
 
-## Nhiệm vụ
+## Tasks
 
-1. Tính tần số PWM với clock 50 MHz, yêu cầu 20 kHz và bộ đếm 8-bit.
-2. Mô phỏng duty 0, 64, 128, 192, 255; đo số chu kỳ mức cao trong mỗi chu kỳ PWM.
-3. Kiểm tra `enable=0` làm PWM logic không kích hoạt khi `TLP_INVERT=0`.
-4. Thử ban đầu với một motor qua driver, bánh kê khỏi mặt bàn, nguồn giới hạn dòng; xác nhận chiều quay và dừng rồi mới mở rộng.
+1. Calculate the PWM frequency for a 50 MHz clock, a requested frequency of 20 kHz, and an 8-bit counter.
+2. Simulate duty values 0, 64, 128, 192, and 255. Measure how many counter steps are high in each PWM period.
+3. Verify that `enable=0` makes the PWM logic inactive when `TLP_INVERT=0`.
+4. Start with one motor connected through its driver, raise the wheel off the work surface, and limit the supply current. Confirm rotation direction and stopping behavior before expanding the test.
 
-## Giá trị để đối chiếu
+## Reference Values
 
-`PWM_DIVIDER=10`, tần số tính từ RTL là `50 MHz/(10×256)=19,531.25 Hz`. Comparator là `pwm_counter < duty`, nên duty tương ứng `d/256`; giá trị 255 không phải 100%. Kết quả này là giá trị RTL tính toán; cần đo tín hiệu thực tại FPGA và đầu vào driver.
+With `PWM_DIVIDER=10`, the frequency calculated from the RTL is `50 MHz/(10×256)=19,531.25 Hz`. The comparison is `pwm_counter < duty`, so the duty fraction is `d/256`; a value of 255 is not 100%. These are calculated RTL values. Measure the actual signals at the FPGA and driver inputs.
 
-## Kiểm thử tối thiểu
+## Minimum Test Cases
 
-- Duty 0: không có xung PWM logic.
-- Duty 128: 128/256 chu kỳ ở mức hoạt động.
-- `enable=0`: không kích RPWM/LPWM khi cấu hình cực tính mặc định.
-- Không có hai chiều cùng kích hoạt cho một motor.
-- Ghi riêng cực tính pin, reversal mask và đặc tính driver thực tế.
+- Duty 0: no active PWM logic pulses.
+- Duty 128: the output is active for 128 of the 256 counter steps per period.
+- `enable=0`: RPWM/LPWM remain inactive with the default polarity configuration.
+- The two directions for a motor are never active simultaneously.
+- Record the pin polarity, reversal mask, and actual driver characteristics separately.
 
-## Cảnh báo
+## Warnings
 
-Không nối motor trực tiếp FPGA. Không đổi chiều motor đang quay nếu chưa có quy trình dừng an toàn. RTL hiện chưa có acceleration ramp hay dead-time chèn khi đảo chiều; tín hiệu logic không thay thế công tắc ngắt nguồn vật lý.
+Do not connect a motor directly to the FPGA. Do not reverse a rotating motor without a safe stopping procedure. The current RTL has no acceleration ramp or inserted dead time for direction changes. Logic signals do not replace a physical power cutoff switch.
 
-## Nộp bài
+## Deliverables
 
-Waveform và phép tính duty, ảnh đo PWM, sơ đồ dây thực tế, bảng chiều từng bánh, ảnh thử không tải và báo cáo.
+Submit waveforms and duty calculations, PWM measurement images, the actual wiring diagram, a direction table for each wheel, photos of no-load tests, and a report.

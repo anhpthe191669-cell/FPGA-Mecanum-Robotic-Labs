@@ -1,37 +1,37 @@
-# Chuẩn bị môi trường và an toàn
+# Environment Setup and Safety
 
-## Phần mềm
+## Software
 
-1. Cài Gowin EDA với device database GW5A-25A.
-2. Mở `project/robot_gamepad_v4.gprj`; xác nhận device là `GW5A-LV25UG324C2/I1`.
-3. Dùng simulator Verilog để chạy testbench của lab. Mỗi testbench cần biên dịch cùng module RTL được kiểm tra.
-4. Lưu một bản sao project ban đầu trước khi chỉnh sửa. Tạo nhánh Git hoặc copy thư mục riêng cho từng lab.
+1. Install Gowin EDA with the GW5A-25A device database.
+2. Open `project/robot_gamepad_v4.gprj` and confirm that the target device is `GW5A-LV25UG324C2/I1`.
+3. Use a Verilog simulator to run each lab's testbench. Compile each testbench together with the RTL module being tested.
+4. Save a copy of the original project before making changes. Create a separate Git branch or working copy for each lab.
 
-## Phần cứng
+## Hardware
 
-- Board ACG525, cáp nạp, nguồn đúng yêu cầu của board.
-- Cảm biến line và gamepad/receiver chỉ cho các lab cần thiết.
-- Motor chỉ được nối qua driver phù hợp; dùng nguồn motor riêng. Kiểm tra sơ đồ thực tế và nối chung GND khi giao tiếp logic trực tiếp yêu cầu.
-- Kiểm tra pin constraints trong `project/src/robot_gamepad_v4.cst`. Không tự suy đoán chân FPGA.
+- An ACG525 board, a compatible programming cable, and a supply that meets the board's requirements.
+- Line sensors and a gamepad/receiver for the labs that require them.
+- Connect motors only through suitable drivers and use a separate motor supply. Check the actual wiring diagram and connect a common ground where required by the direct logic interface.
+- Check the pin constraints in `project/src/robot_gamepad_v4.cst`. Do not guess FPGA pin assignments.
 
-## Quy trình build
+## Build Procedure
 
-1. Mở project bằng Gowin EDA và kiểm tra top `robot_gamepad_v4_top`.
-2. Build trước khi sửa để xác nhận toolchain và thiết bị hoạt động.
-3. Với lab module-level, tạo testbench riêng và giảm tham số timing để mô phỏng nhanh.
-4. Sau khi sửa, build lại; ghi commit/hash mã nguồn, tham số và phiên bản tool vào báo cáo.
-5. Chỉ nạp board sau khi build thành công và rà soát pinout.
+1. Open the project in Gowin EDA and confirm the top module, `robot_gamepad_v4_top`.
+2. Build the project before making changes to verify the toolchain and target device configuration.
+3. For module-level labs, create a dedicated testbench and reduce timing parameters to shorten simulation time.
+4. Rebuild after making changes. Record the source commit/hash, parameter values, and tool version in your report.
+5. Program the board only after a successful build and pinout review.
 
-`project/build.tcl` là script cho `gw_sh`; nếu chạy từ PowerShell, mở Gowin Shell hoặc thêm `gw_sh` vào PATH. Một số tùy chọn regular-I/O có thể cần bật trong GUI theo ghi chú của project.
+`project/build.tcl` is a script for `gw_sh`. To run it from PowerShell, open Gowin Shell or add `gw_sh` to your PATH. Some regular-I/O options may need to be enabled in the GUI as described in the project notes.
 
-## An toàn bắt buộc
+## Required Safety Precautions
 
-- Không bao giờ nối motor vào chân FPGA.
-- Lần đầu thử mỗi kênh: tháo tải hoặc kê bánh khỏi mặt bàn, giới hạn dòng nguồn và xác nhận chiều/quy tắc dừng bằng một motor.
-- Ngắt nguồn trước khi đổi dây, driver, pin hoặc cơ khí.
-- Có người hướng dẫn giám sát khi chạy robot trên sàn. Dùng công tắc/ngắt nguồn motor độc lập để dừng khẩn cấp; phím BACK trong RTL không thay thế thiết bị đó.
-- Không kết luận radio-disconnect được xử lý an toàn chỉ từ việc rút receiver USB. RTL chưa dùng `pad_link` hoặc watchdog độ mới của report để khóa motor.
+- Never connect a motor directly to an FPGA pin.
+- When testing each channel for the first time, remove the load or raise the wheels off the work surface, limit the supply current, and verify direction and stopping behavior with one motor.
+- Disconnect power before changing wiring, drivers, batteries, or mechanical parts.
+- Have an instructor supervise tests with the robot on the floor. Use an independent motor-power switch/cutoff for emergency stopping; the RTL's BACK button does not replace it.
+- Do not conclude that radio disconnection is handled safely merely because unplugging the USB receiver was tested. The RTL does not currently use `pad_link` or a report-freshness watchdog to inhibit motor operation.
 
-## Quy tắc lưu bằng chứng
+## Recording Test Evidence
 
-Mỗi log/ảnh/video cần ghi lab, ngày, board, phiên bản mã nguồn, thông số nguồn, simulator/tool, điều kiện test và kết quả. Không đăng công khai ảnh có mặt người, thông tin Wi-Fi, serial number hoặc dữ liệu cá nhân.
+For every log, photo, or video, record the lab, date, board, source code version, supply settings, simulator/tool, test conditions, and results. Do not publish images containing people's faces, Wi-Fi information, serial numbers, or personal data.

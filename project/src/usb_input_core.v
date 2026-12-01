@@ -1,7 +1,7 @@
 // ============================================================================
-//  usb_input_core.v - Lõi chung (chạy ở clk 60 MHz từ PLL):
-//    reset + tự kiểm LED, USB PHY LS/FS, USB host, giải mã, LED, UART, OLED.
-//  Top-level chỉ lo PLL và chân I/O.
+//  usb_input_core.v - Shared core (runs on the 60 MHz PLL clock):
+//    reset + LED self-test, LS/FS USB PHY, USB host, decoder, LEDs, UART, OLED.
+//  The top level handles only the PLL and I/O pins.
 // ============================================================================
 module usb_input_core #(
     parameter integer CLK_HZ          = 60_000_000,
@@ -27,14 +27,14 @@ module usb_input_core #(
     output wire       i2c_scl_low,
     output wire       i2c_sda_low,
     input  wire       i2c_sda_in,
-    // Trạng thái tay cầm được xuất ra top-level để chọn AUTO/MANUAL.
+    // Export gamepad state to the top level for AUTO/MANUAL selection.
     output wire       controller_ready,
-    output wire [3:0] controller_act,    // {phải/B, trái/X, xuống/A, lên/Y}
+    output wire [3:0] controller_act,    // {right/B, left/X, down/A, up/Y}
     output wire       controller_start,
     output wire       controller_back,
     output wire       controller_update
 );
-    // ---------------- reset: chờ PLL khoá ----------------
+    // ---------------- reset: wait for PLL lock ----------------
     reg [15:0] por_cnt = 16'd0;
     reg [1:0]  lock_s  = 2'b00;
     reg        rst     = 1'b1;
@@ -87,7 +87,7 @@ module usb_input_core #(
         .report_valid(report_valid), .report(report), .rep_len(rep_len)
     );
 
-    // ---------------- giải mã ----------------
+    // ---------------- decoding ----------------
     wire         upd, sel, sta, ev;
     wire [3:0]   act, st_dir, st_hb, ev_n;
     wire [15:0]  st_xb;
@@ -103,8 +103,8 @@ module usb_input_core #(
         .ev(ev), .ev_kind(ev_kind), .ev_n(ev_n), .ev_blk(ev_blk)
     );
 
-    // Các tín hiệu này cùng clock 60 MHz. Top-level phải đồng bộ trước khi
-    // sử dụng ở miền clock 50 MHz của xe.
+    // These signals share the 60 MHz clock. The top level must synchronize
+    // them before use in the robot's 50 MHz clock domain.
     assign controller_ready  = configured;
     assign controller_act    = act;
     assign controller_start  = sta;

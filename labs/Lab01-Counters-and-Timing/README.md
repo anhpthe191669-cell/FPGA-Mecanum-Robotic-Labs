@@ -1,32 +1,32 @@
-# Lab 01 — Bộ đếm và nhịp thời gian
+# Lab 01 — Counters and Timing
 
-## Mục tiêu
+## Objectives
 
-Hiểu clock hệ thống 50 MHz, reset đồng bộ/bất đồng bộ theo thiết kế, bộ đếm và xung `clock-enable` rộng đúng một chu kỳ.
+Understand the 50 MHz system clock, synchronous/asynchronous reset as implemented by the design, counters, and a `clock-enable` pulse that is exactly one clock cycle wide.
 
-## Tệp tham khảo
+## Reference Files
 
-- `project/src/clk.v` — module `clk_tick_gen`.
-- `project/src/robot_gamepad_v4_top.v` — cách dùng tick để cập nhật line controller.
+- [`project/src/clk.v`](../../project/src/clk.v) — the `clk_tick_gen` module.
+- [`project/src/robot_gamepad_v4_top.v`](../../project/src/robot_gamepad_v4_top.v) — how the tick updates the line controller.
 
-## Nhiệm vụ
+## Tasks
 
-1. Đọc module `clk_tick_gen`; giải thích `DIVIDER` và vì sao `tick_5k` là clock-enable chứ không phải clock mới.
-2. Tạo testbench với tham số nhỏ để kiểm tra reset, chu kỳ tick và độ rộng một chu kỳ.
-3. Tạo bộ đếm thập phân 0–9, cập nhật đúng một lần trên mỗi tick.
-4. Nạp board và nối LED theo pin constraint đã kiểm tra. Nếu tick chậm khó quan sát, tạm chỉnh tham số trong bản lab, không đổi clock vật lý.
+1. Read `clk_tick_gen`. Explain `DIVIDER` and why `tick_5k` is a clock enable rather than a new clock.
+2. Create a testbench with small parameter values to check reset, the tick interval, and its one-cycle pulse width.
+3. Create a decimal counter from 0 to 9 that updates exactly once per tick.
+4. Program the board and connect an LED according to the verified pin constraints. If the tick rate is difficult to observe, temporarily adjust the parameters in your lab copy while keeping the physical clock unchanged.
 
-## Kiểm thử tối thiểu
+## Minimum Test Cases
 
-- Reset giữ counter ở trạng thái khởi đầu.
-- Tick xuất hiện sau đúng số chu kỳ divider quy định.
-- Tick không giữ mức 1 nhiều chu kỳ liên tục.
-- Counter chạy `0,1,...,9,0` và không tăng ở chu kỳ không có tick.
+- Reset holds the counter in its initial state.
+- A tick occurs after the exact number of clock cycles specified by the divider.
+- The tick does not remain high for multiple consecutive clock cycles.
+- The counter follows `0,1,...,9,0` and does not increment on cycles without a tick.
 
-## Nộp bài
+## Deliverables
 
-RTL, testbench, waveform có `clk/rst_n/tick/counter`, ảnh LED và báo cáo theo `docs/REPORT_TEMPLATE.md`.
+Submit the RTL, testbench, waveforms showing `clk/rst_n/tick/counter`, an LED photo, and a report using the [report template](../../docs/REPORT_TEMPLATE.md).
 
-## Câu hỏi
+## Questions
 
-Vì sao dùng clock-enable thường an toàn/dễ kiểm soát hơn việc tạo clock bằng logic tổ hợp?
+Why is using a clock enable generally safer and easier to control than generating a clock with combinational logic?

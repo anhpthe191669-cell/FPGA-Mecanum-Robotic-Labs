@@ -1,7 +1,7 @@
 //Copyright (C)2014-2023 Gowin Semiconductor Corporation.
 //All rights reserved.
 //File Title: IP file
-//GOWIN Version: V1.9.9 Beta-5  (chỉnh tay: 1 ngõ ra 60 MHz cho ACG525)
+//GOWIN Version: V1.9.9 Beta-5  (manually edited: one 60 MHz output for ACG525)
 //Part Number: GW5A-LV25UG324C2/I1
 //Device: GW5A-25
 //Device Version: A

@@ -1,44 +1,44 @@
-# Mẫu báo cáo lab
+# Lab Report Template
 
-## Thông tin
+## General Information
 
-- Lab / tiêu đề:
-- Họ tên, mã sinh viên, nhóm:
-- Ngày:
-- Board / thiết bị:
-- Gowin EDA / simulator, phiên bản:
-- Commit hoặc hash mã nguồn:
+- Lab / title:
+- Full name, student ID, group:
+- Date:
+- Board / device:
+- Gowin EDA / simulator and version:
+- Source commit or hash:
 
-## 1. Mục tiêu
+## 1. Objectives
 
-Nêu ngắn gọn chức năng cần thiết kế hoặc kiểm chứng.
+Briefly describe the functions to be designed or verified.
 
-## 2. Thiết kế
+## 2. Design
 
-- Sơ đồ khối hoặc FSM:
-- Tín hiệu vào/ra và cực tính:
-- Tham số clock/filter/PWM:
-- Thay đổi so với starter/source nền:
+- Block diagram or FSM:
+- Input/output signals and polarities:
+- Clock/filter/PWM parameters:
+- Changes from the starter code or baseline RTL:
 
-## 3. Ca kiểm thử
+## 3. Test Cases
 
-| ID | Stimulus / điều kiện | Kết quả mong đợi | Kết quả thực tế | PASS/FAIL |
+| ID | Stimulus / conditions | Expected result | Actual result | PASS/FAIL |
 |---|---|---|---|---|
 | 1 | | | | |
 
-## 4. Bằng chứng
+## 4. Evidence
 
-Chèn waveform, ảnh board hoặc link video; ghi rõ tín hiệu và thang thời gian. Với phép đo, ghi dụng cụ, điểm đo và sai số/độ phân giải.
+Include waveforms, board photos, or video links, and clearly identify the signals and time scale. For measurements, specify the instrument, measurement points, and uncertainty/resolution.
 
-## 5. Phân tích
+## 5. Analysis
 
-- Kết quả có khớp dự đoán không? Nếu không, giải thích nguyên nhân.
-- Nêu ít nhất một giới hạn hoặc lỗi có thể xảy ra.
+- Do the results match your predictions? If not, explain why.
+- Describe at least one limitation or possible failure mode.
 
-## 6. Câu hỏi lab
+## 6. Lab Questions
 
-Trả lời câu hỏi cuối bài bằng lời của bạn.
+Answer the questions at the end of the lab in your own words.
 
-## 7. An toàn và kết luận
+## 7. Safety and Conclusions
 
-Ghi thao tác an toàn đã dùng; tóm tắt chức năng đã kiểm chứng và việc còn thiếu.
+Record the safety precautions you followed. Summarize the functions verified and the work that remains.

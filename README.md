@@ -106,4 +106,4 @@ Source attribution and usage information are recorded in [`project/UPSTREAM.md`]
 
 ## Documentation Language
 
-This main README is in English. The linked lab guides and supporting documentation are currently in Vietnamese.
+The main README, all six lab guides, setup instructions, report template, contribution guidelines, project documentation, and RTL comments are in English. File, module, and signal names follow the original project.

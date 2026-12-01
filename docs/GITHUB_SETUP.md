@@ -1,44 +1,46 @@
-# Đưa bộ lab lên GitHub
+# Publishing the Labs on GitHub
 
-## 1. Tạo repository
+This repository is already published. The initialization steps below are for publishing your own copy from a local folder that is not yet a Git repository. For an existing clone, skip initialization and remote creation, check `git remote -v`, and use the update workflow in section 4 if you have push access.
 
-1. Cài **Git for Windows** từ trang chính thức: https://git-scm.com/download/win
-2. Đăng nhập GitHub, chọn **New repository**.
-3. Đặt tên `FPGA-Mecanum-Robot-Labs`; chọn **Private** ở bước đầu.
-4. Chưa chọn tạo README, `.gitignore` hoặc license trên GitHub vì các file này đã có trong thư mục local.
-5. Chưa đổi sang Public trước khi kiểm tra quyền phát hành mã nguồn, tài liệu và Gowin IP trong `project/src/gowin_pll60.v`.
+## 1. Create a Repository
 
-## 2. Commit thư mục local
+1. Install **Git for Windows** from the official website: https://git-scm.com/download/win
+2. Sign in to GitHub and select **New repository**.
+3. Name your repository `FPGA-Mecanum-Robotic-Labs` and initially select **Private**.
+4. Leave the options to add a README, `.gitignore`, or license unchecked. The local folder already contains a README and `.gitignore`; license selection should be reviewed separately.
+5. Review distribution rights for the source code, documentation, and Gowin IP in `project/src/gowin_pll60.v` before making your copy public.
 
-Mở PowerShell và chạy (điều chỉnh đường dẫn nếu đã chuyển thư mục):
+## 2. Commit the Local Folder
+
+Open PowerShell and run the following commands. Replace the example path with your local folder:
 
 ```powershell
-cd "C:\Users\ADMIN\Documents\ChatGPT\Thang may\v4\FPGA-Mecanum-Robot-Labs"
+cd "C:\Projects\FPGA-Mecanum-Robotic-Labs"
 git init -b main
 git add README.md .gitignore CONTRIBUTING.md docs labs project
 git status
 git commit -m "Add six FPGA Mecanum robot labs"
 ```
 
-Ở lần đầu, Git có thể yêu cầu cấu hình tên/email commit. Dùng danh tính bạn muốn công khai trong lịch sử commit:
+On first use, Git may ask you to configure a commit name and email address. Use the identity you want to appear in the public commit history, then retry the commit:
 
 ```powershell
-git config --global user.name "Ten cua ban"
-git config --global user.email "email-github-cua-ban"
+git config --global user.name "Your Name"
+git config --global user.email "your-github-email"
 ```
 
-## 3. Kết nối remote và push
+## 3. Add a Remote and Push
 
-Thay `<TEN_TAI_KHOAN>` bằng GitHub username của bạn:
+Replace `<YOUR_USERNAME>` with your GitHub username:
 
 ```powershell
-git remote add origin https://github.com/<TEN_TAI_KHOAN>/FPGA-Mecanum-Robot-Labs.git
+git remote add origin https://github.com/<YOUR_USERNAME>/FPGA-Mecanum-Robotic-Labs.git
 git push -u origin main
 ```
 
-GitHub sẽ yêu cầu xác thực qua browser/credential manager. Không dán access token vào file, chat, URL hoặc commit. Nếu đã thêm nhầm remote, xem lại bằng `git remote -v` trước khi thay đổi.
+GitHub will require authentication through your browser or credential manager. Do not paste access tokens into files, chats, URLs, or commits. If you added the wrong remote, inspect `git remote -v` before changing it.
 
-## 4. Các lần cập nhật sau
+## 4. Publish Later Updates
 
 ```powershell
 git status
@@ -47,12 +49,12 @@ git commit -m "Describe lab update"
 git push
 ```
 
-Xem trang repository trên GitHub và mở từng README để kiểm tra link, bảng và hiển thị tiếng Việt.
+Open the repository on GitHub and inspect each README to check its links, tables, and English text formatting.
 
-## Trước khi chuyển repository sang Public
+## Before Making Your Copy Public
 
-- Xác nhận bạn có quyền chia sẻ project, tài liệu, hình ảnh và mọi mã nguồn bên thứ ba.
-- `project/src/gowin_pll60.v` có thông báo bản quyền của Gowin Semiconductor Corporation; kiểm tra điều khoản Gowin IP trước khi phân phối. Nếu không được phép phân phối, loại file IP đó khỏi repo và viết hướng dẫn tự sinh lại bằng công cụ Gowin.
-- Chọn license phù hợp cho phần nội dung do bạn sở hữu. Không gắn license cho mã bên thứ ba khi không có quyền.
-- Rà soát ảnh/video để loại thông tin cá nhân, thông tin đăng nhập, Wi-Fi, serial number và dữ liệu không được phép công khai.
-- Kiểm tra `git status` và `git diff --cached` trước mỗi commit; không commit bitstream, token, private key, file log hoặc build output.
+- Confirm that you have permission to share the project, documentation, images, and all third-party source code.
+- `project/src/gowin_pll60.v` contains a Gowin Semiconductor Corporation copyright notice. Review the Gowin IP terms before distributing it. If redistribution is not permitted, exclude that IP file from your repository and provide instructions for regenerating it with Gowin tools.
+- Choose an appropriate license for content you own. Do not apply a license to third-party code without permission.
+- Review photos and videos to remove personal information, credentials, Wi-Fi details, serial numbers, and data that cannot be made public.
+- Check `git status` and `git diff --cached` before each commit. Do not commit bitstreams, tokens, private keys, log files, or build outputs.

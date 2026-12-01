@@ -1,9 +1,9 @@
 // ============================================================================
 // gamepad_mode_control.v - V4 mecanum
 //
-// KEY1 chọn AUTO, KEY2 chọn MANUAL; BACK chỉ dừng MANUAL.
-// act[0..3] = tiến, lùi, trái, phải. Bốn PWM và bốn bit đảo chiều cho phép
-// bánh mecanum chạy tiến/lùi, trượt ngang và đi chéo theo cấu hình con lăn X.
+// KEY1 selects AUTO, KEY2 selects MANUAL; BACK stops MANUAL only.
+// act[0..3] = forward, backward, left, right. Four PWM channels and four
+// reversal bits support forward/backward, sideways, and diagonal motion with X rollers.
 // ============================================================================
 module gamepad_mode_control #(
     parameter [7:0] MANUAL_PWM = 8'd80
@@ -27,7 +27,7 @@ module gamepad_mode_control #(
     output reg  [7:0] manual_m4_duty,
     output reg  [3:0] manual_reverse_mask
 );
-    // Đồng bộ các tín hiệu tay cầm và phím chọn mode về clock 50 MHz.
+    // Synchronize gamepad signals and mode keys into the 50 MHz clock domain.
     reg       ready_s1, ready_s2;
     reg [3:0] act_s1, act_s2;
     reg       auto_key_s1, auto_key_s2;
@@ -59,7 +59,7 @@ module gamepad_mode_control #(
             back_s1 <= controller_back_async;
             back_s2 <= back_s1;
 
-            // AUTO được ưu tiên nếu nhấn hai phím cùng lúc.
+            // AUTO has priority when both keys are pressed simultaneously.
             if (!auto_key_s2)
                 manual_mode <= 1'b0;
             else if (!manual_key_s2)
@@ -71,9 +71,9 @@ module gamepad_mode_control #(
     assign manual_drive_enable = manual_mode && ready_s2 && !back_s2;
     assign emergency_stop = back_s2;
 
-    // M1 = trước-phải, M2 = trước-trái,
-    // M3 = sau-phải,  M4 = sau-trái.
-    // reverse_mask[3:0] tương ứng {M4,M3,M2,M1}; bit 1 đảo bánh đó.
+    // M1 = front-right, M2 = front-left,
+    // M3 = rear-right,  M4 = rear-left.
+    // reverse_mask[3:0] maps to {M4,M3,M2,M1}; a set bit reverses that wheel.
     always @* begin
         manual_vector_valid = 1'b0;
         manual_m1_duty = 8'd0;
@@ -84,14 +84,14 @@ module gamepad_mode_control #(
 
         if (manual_drive_enable) begin
             if (act_s2[0] && !act_s2[1]) begin
-                // Tiến, tiến-trái hoặc tiến-phải.
+                // Forward, forward-left, or forward-right.
                 manual_vector_valid = 1'b1;
                 if (act_s2[2] && !act_s2[3]) begin
-                    // Chéo tiến-trái: M1 + M4.
+                    // Diagonal forward-left: M1 + M4.
                     manual_m1_duty = MANUAL_PWM;
                     manual_m4_duty = MANUAL_PWM;
                 end else if (act_s2[3] && !act_s2[2]) begin
-                    // Chéo tiến-phải: M2 + M3.
+                    // Diagonal forward-right: M2 + M3.
                     manual_m2_duty = MANUAL_PWM;
                     manual_m3_duty = MANUAL_PWM;
                 end else begin
@@ -101,15 +101,15 @@ module gamepad_mode_control #(
                     manual_m4_duty = MANUAL_PWM;
                 end
             end else if (act_s2[1] && !act_s2[0]) begin
-                // Lùi, lùi-trái hoặc lùi-phải.
+                // Backward, backward-left, or backward-right.
                 manual_vector_valid = 1'b1;
                 if (act_s2[2] && !act_s2[3]) begin
-                    // Chéo lùi-trái: M2 + M3 chạy lùi.
+                    // Diagonal backward-left: M2 + M3 in reverse.
                     manual_m2_duty = MANUAL_PWM;
                     manual_m3_duty = MANUAL_PWM;
                     manual_reverse_mask = 4'b0110;
                 end else if (act_s2[3] && !act_s2[2]) begin
-                    // Chéo lùi-phải: M1 + M4 chạy lùi.
+                    // Diagonal backward-right: M1 + M4 in reverse.
                     manual_m1_duty = MANUAL_PWM;
                     manual_m4_duty = MANUAL_PWM;
                     manual_reverse_mask = 4'b1001;
@@ -121,7 +121,7 @@ module gamepad_mode_control #(
                     manual_reverse_mask = 4'b1111;
                 end
             end else if (act_s2[2] && !act_s2[3]) begin
-                // Trượt ngang trái: M1/M4 tiến, M2/M3 lùi.
+                // Strafe left: M1/M4 forward, M2/M3 reverse.
                 manual_vector_valid = 1'b1;
                 manual_m1_duty = MANUAL_PWM;
                 manual_m2_duty = MANUAL_PWM;
@@ -129,7 +129,7 @@ module gamepad_mode_control #(
                 manual_m4_duty = MANUAL_PWM;
                 manual_reverse_mask = 4'b0110;
             end else if (act_s2[3] && !act_s2[2]) begin
-                // Trượt ngang phải: M1/M4 lùi, M2/M3 tiến.
+                // Strafe right: M1/M4 reverse, M2/M3 forward.
                 manual_vector_valid = 1'b1;
                 manual_m1_duty = MANUAL_PWM;
                 manual_m2_duty = MANUAL_PWM;

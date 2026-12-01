@@ -1,38 +1,38 @@
-# Lab 04 — Cảm biến line và giải mã hướng
+# Lab 04 — Line Sensors and Direction Decoding
 
-## Mục tiêu
+## Objectives
 
-Kết hợp cảm biến IR 5 kênh active-low với lọc đầu vào và bộ điều khiển quy tắc ưu tiên.
+Combine five active-low IR line sensors with input filtering and a controller based on priority rules.
 
-## Tệp tham khảo
+## Reference Files
 
-- `project/src/debound.v` — đồng bộ/lọc.
-- `project/src/line_search.v` — `line_seen = ~sensor_out` và priority rules.
+- [`project/src/debound.v`](../../project/src/debound.v) — input synchronization and filtering.
+- [`project/src/line_search.v`](../../project/src/line_search.v) — `line_seen = ~sensor_out` and priority rules.
 
-## Nhiệm vụ
+## Tasks
 
-1. Xác định bit 0 là cảm biến ngoài cùng trái, bit 4 ngoài cùng phải; ghi bảng cực tính cảm biến.
-2. Tạo testbench chạy toàn bộ 32 mẫu `line_seen[4:0]`.
-3. Kiểm tra các điều kiện ưu tiên từ trên xuống: all-on marker, all-off line-loss, cảm biến biên, cảm biến trong, center, fallback.
-4. Quan sát `search_left` được ghi nhớ qua điều kiện trái/phải.
-5. Nối cảm biến thật chỉ sau khi xác nhận mức logic và nguồn phù hợp.
+1. Identify bit 0 as the far-left sensor and bit 4 as the far-right sensor. Record the sensor polarity table.
+2. Create a testbench that applies all 32 `line_seen[4:0]` patterns.
+3. Check the priority conditions from top to bottom: all-on marker, all-off line loss, outer sensors, inner sensors, center, and fallback.
+4. Observe how `search_left` retains the search direction after left/right detections.
+5. Connect physical sensors only after verifying compatible logic levels and supply voltages.
 
-## Kiểm thử tối thiểu
+## Minimum Test Cases
 
-| `line_seen` | Kết quả mong đợi |
+| `line_seen` | Expected Result |
 |---|---|
-| `11111` | `forward` (marker; tiếp tục đi qua) |
-| `00000` | `search` theo hướng được nhớ |
+| `11111` | `forward` (marker; continue driving across it) |
+| `00000` | `search` in the remembered direction |
 | `10000` | `turn_left_strong` |
 | `00001` | `turn_right_strong` |
 | `00100` | `forward` |
 
-Trong mỗi update, tối đa một trong sáu lệnh `forward/turn_left/turn_left_strong/turn_right/turn_right_strong/search` bật. Mất line dẫn đến tiếp tục tìm line, không có timeout dừng trong RTL hiện tại.
+At each update, at most one of the six commands `forward/turn_left/turn_left_strong/turn_right/turn_right_strong/search` may be active. On line loss, the controller continues searching. The current RTL has no timeout that stops the robot.
 
-## Nộp bài
+## Deliverables
 
-Testbench 32 mẫu, bảng kết quả lệnh one-hot, waveform và ảnh cảm biến/LED thực.
+Submit the 32-pattern testbench, a one-hot command results table, waveforms, and photos of the physical sensors/LEDs.
 
-## Câu hỏi
+## Questions
 
-Tại sao thứ tự priority làm thay đổi quyết định khi nhiều cảm biến cùng thấy line?
+Why does priority order change the decision when multiple sensors detect the line at the same time?

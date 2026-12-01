@@ -1,23 +1,23 @@
 // ============================================================================
-//  usb_host.v - USB 1.1 Host LS/FS cho bàn phím, tay cầm HID và Xbox 360
+//  usb_host.v - USB 1.1 LS/FS host for keyboards, HID gamepads, and Xbox 360
 //  Target : Gowin GW5A - Verilog-2001
 //
-//  Ba tầng máy trạng thái:
+//  Three layers of state machines:
 //   1. Transaction engine (X_*): TOKEN/SOF -> DATA -> HANDSHAKE, CRC5/CRC16,
-//      timeout, tự ACK gói DATA hợp lệ; gói nhận tối đa 64 byte, phát tối đa 16.
-//   2. Control transfer   (C_*): SETUP / DATA-IN nhiều gói / STATUS,
-//      tự học bMaxPacketSize0, đọc VID/PID từ Device Descriptor.
-//   3. Enumeration + poll (E_*): phát hiện cắm & TỐC ĐỘ (D- kéo lên = LS,
-//      D+ kéo lên = FS) -> reset -> GET_DESCRIPTOR -> SET_ADDRESS(1) ->
-//      GET_CONFIGURATION (tự chọn interface) -> SET_CONFIGURATION ->
-//        * bàn phím boot : SET_PROTOCOL(boot) + SET_IDLE
-//        * tay cầm HID   : SET_IDLE
-//        * Xbox 360      : lệnh OUT (đầu thu: hỏi trạng thái tay cầm; có dây: đèn)
-//      -> poll IN interrupt theo bInterval; Xbox 360 không dây: khi tay cầm
-//      kết nối thì gửi lệnh bật đèn vòng "1".
+//      timeout, automatic ACK of valid DATA packets; up to 64 RX bytes and 16 TX bytes.
+//   2. Control transfer   (C_*): SETUP / multi-packet DATA-IN / STATUS,
+//      learn bMaxPacketSize0 and read VID/PID from the Device Descriptor.
+//   3. Enumeration + poll (E_*): detect attachment and SPEED (D- pull-up = LS,
+//      D+ pull-up = FS) -> reset -> GET_DESCRIPTOR -> SET_ADDRESS(1) ->
+//      GET_CONFIGURATION (automatic interface selection) -> SET_CONFIGURATION ->
+//        * boot keyboard : SET_PROTOCOL(boot) + SET_IDLE
+//        * HID gamepad   : SET_IDLE
+//        * Xbox 360      : OUT commands (receiver: query gamepad status; wired: LEDs)
+//      -> poll interrupt IN according to bInterval; wireless Xbox 360: when the
+//      gamepad connects, send the command to light ring position "1".
 //
-//  Lập lịch: khung 1 ms. LS: keep-alive EOP đầu khung. FS: gói SOF đầu khung.
-//  Tối đa 1 transaction/khung, chỉ bắt đầu trong cửa sổ an toàn của khung.
+//  Scheduling: 1 ms frames. LS: keep-alive EOP at frame start. FS: SOF packet at frame start.
+//  At most one transaction per frame, started only within the frame's safe window.
 // ============================================================================
 module usb_host #(
     parameter integer DEBOUNCE_MS = 100,
@@ -44,16 +44,16 @@ module usb_host #(
     input  wire         rx_active,
     input  wire         rx_eop,
     input  wire         rx_err,
-    // ---------------- trạng thái ----------------
+    // ---------------- status ----------------
     output reg          connected,
     output reg          configured,
-    output reg          dev_unsup,    // thiết bị không có interface hỗ trợ
-    output reg  [2:0]   dev_type,     // 0 -, 1 bàn phím, 2 tay cầm HID, 3 X360 có dây, 4 X360 không dây
+    output reg          dev_unsup,    // device has no supported interface
+    output reg  [2:0]   dev_type,     // 0 -, 1 keyboard, 2 HID gamepad, 3 wired X360, 4 wireless X360
     output reg  [15:0]  dev_vid,
     output reg  [15:0]  dev_pid,
-    output reg          pad_link,     // X360 không dây: tay cầm đang kết nối với đầu thu
+    output reg          pad_link,     // wireless X360: gamepad is connected to the receiver
     output reg          report_valid,
-    output reg  [255:0] report,       // gói IN, byte0 ở [7:0], phần thừa = 0
+    output reg  [255:0] report,       // IN packet, byte0 at [7:0], unused bytes = 0
     output reg  [6:0]   rep_len
 );
     localparam [2:0] DT_NONE = 3'd0, DT_KBD = 3'd1, DT_HID = 3'd2,
@@ -69,7 +69,7 @@ module usb_host #(
                      R_DATA = 3'd3, R_TMO = 3'd4, R_ERR = 3'd5;
 
     // ------------------------------------------------------------------
-    //  CRC (phản xạ, LSB trước)
+    //  CRC (reflected, LSB first)
     // ------------------------------------------------------------------
     function [4:0] crc5;
         input [10:0] d;
@@ -97,7 +97,7 @@ module usb_host #(
     endfunction
 
     // ------------------------------------------------------------------
-    //  Khung 1 ms
+    //  1 ms frames
     // ------------------------------------------------------------------
     reg [13:0] fcnt;
     reg        frame_start;
@@ -145,12 +145,12 @@ module usb_host #(
     reg  [6:0]  x_addr;
     reg  [3:0]  x_ep;
     reg  [7:0]  x_dpid;
-    reg  [4:0]  x_dlen;       // 0..16 byte dữ liệu phát
+    reg  [4:0]  x_dlen;       // 0..16 transmit data bytes
     reg         x_sof;
     reg         x_done;
     reg  [2:0]  x_res;
     reg         x_rxtog;
-    reg  [6:0]  x_rxlen;      // 0..64 byte dữ liệu nhận
+    reg  [6:0]  x_rxlen;      // 0..64 receive data bytes
     reg  [7:0]  txbuf [0:15];
 
     reg  [1:0]  tx_mode;
@@ -282,9 +282,9 @@ module usb_host #(
     end
 
     // ==================================================================
-    //  Bộ phân tích Configuration Descriptor - chọn interface
-    //   ưu tiên: bàn phím boot > Xbox 360 (FF/5D/01 có dây, FF/5D/81 không dây)
-    //            > HID bất kỳ có endpoint IN interrupt
+    //  Configuration Descriptor parser - interface selection
+    //   priority: boot keyboard > Xbox 360 (FF/5D/01 wired, FF/5D/81 wireless)
+    //             > any HID with an interrupt IN endpoint
     // ==================================================================
     reg  [7:0] d_pos, d_len, d_type;
     reg  [7:0] cur_if, cur_cls, cur_sub, ep_tmp, ep_att;
@@ -314,7 +314,7 @@ module usb_host #(
                 d_type <= p_byte;
                 if (p_byte == 8'd4) begin
                     is_hid <= 1'b0; is_kbd <= 1'b0;
-                    if (found_x) x_cand <= 1'b0;          // chỉ lấy interface Xbox đầu tiên
+                    if (found_x) x_cand <= 1'b0;          // accept only the first Xbox interface
                 end
             end else begin
                 case (d_type)
@@ -405,14 +405,14 @@ module usb_host #(
 
     always @(posedge clk) ls_e <= line_state;
 
-    // rút thiết bị: SE0 kéo dài khi host không lái bus
+    // device removal: prolonged SE0 while the host is not driving the bus
     always @(posedge clk) begin
         if (rst || phy_oe || line_state != 2'b00) se0_cnt <= 8'd0;
         else if (bit_tick && se0_cnt != 8'hFF)    se0_cnt <= se0_cnt + 8'd1;
     end
     wire unplugged = (se0_cnt > 8'd100);
 
-    // ---------------- Control transfer FSM (+ phát lệnh poll/OUT) ----------------
+    // ---------------- Control transfer FSM (+ issue poll/OUT commands) ----------------
     always @(posedge clk) begin
         x_go    <= 1'b0;
         ct_done <= 1'b0;
@@ -512,7 +512,7 @@ module usb_host #(
             default: c_state <= C_IDLE;
             endcase
 
-            // ---- giao dịch của vòng poll: OUT (lệnh) ưu tiên hơn IN ----
+            // ---- polling transactions: OUT (commands) takes priority over IN ----
             if (c_state == C_IDLE && !ct_go && slot_ok) begin
                 if (e_state == E_OUT) begin
                     x_go <= 1'b1; x_type <= TT_OUT; x_addr <= dev_addr; x_ep <= xoep;
@@ -540,9 +540,9 @@ module usb_host #(
         end
     endtask
 
-    // nạp lệnh OUT 12 byte (đầu thu không dây) / 3 byte (tay cầm có dây)
+    // load a 12-byte OUT command (wireless receiver) / 3-byte command (wired gamepad)
     task load_out;
-        input [95:0] pkt;      // byte0 ở [7:0]
+        input [95:0] pkt;      // byte0 at [7:0]
         input [4:0]  len;
         begin
             {txbuf[11], txbuf[10], txbuf[9], txbuf[8], txbuf[7], txbuf[6],
@@ -551,8 +551,8 @@ module usb_host #(
         end
     endtask
     localparam [95:0] W_INQUIRY = 96'h0000_0000_0000_0000_C00F_0008; // 08 00 0F C0 00..
-    localparam [95:0] W_LED1    = 96'h0000_0000_0000_0000_4208_0000; // 00 00 08 42: đèn "1"
-    localparam [95:0] C_LED1    = 96'h0000_0000_0000_0000_0002_0301; // 01 03 02  : đèn "1"
+    localparam [95:0] W_LED1    = 96'h0000_0000_0000_0000_4208_0000; // 00 00 08 42: LED "1"
+    localparam [95:0] C_LED1    = 96'h0000_0000_0000_0000_0002_0301; // 01 03 02  : LED "1"
 
     always @(posedge clk) begin
         ct_go        <= 1'b0;
@@ -577,7 +577,7 @@ module usb_host #(
                     tmr <= 8'd0;
                 else if (line_state == 2'b01 || line_state == 2'b10) begin
                     if (tmr >= DEBOUNCE_MS) begin
-                        phy_fs    <= (line_state == 2'b10);   // D+ kéo lên = Full-Speed
+                        phy_fs    <= (line_state == 2'b10);   // D+ pull-up = Full-Speed
                         connected <= 1'b1;
                         bus_reset <= 1'b1;
                         tmr       <= 8'd0;
@@ -638,8 +638,8 @@ module usb_host #(
                 e_state <= E_PWAIT;
                 case (x_res)
                 R_ACK:   begin out_tog <= ~out_tog; out_pend <= 1'b0; err_cnt <= 4'd0; end
-                R_NAK:   ;                                  // thử lại khung sau
-                R_STALL: out_pend <= 1'b0;                  // thiết bị không nhận lệnh: bỏ
+                R_NAK:   ;                                  // retry in the next frame
+                R_STALL: out_pend <= 1'b0;                  // device rejected the command: discard it
                 default: if (err_cnt == 4'd15) e_state <= E_DISC;
                          else err_cnt <= err_cnt + 4'd1;
                 endcase
@@ -658,13 +658,13 @@ module usb_host #(
                             rep_len      <= x_rxlen;
                             report_valid <= 1'b1;
                         end
-                        // Xbox 360 không dây: trạng thái kết nối tay cầm
+                        // wireless Xbox 360: gamepad connection status
                         if (dev_type == DT_X360W && x_rxlen >= 7'd2) begin
-                            if (rbuf[0][3]) begin                       // gói trạng thái 08 xx
+                            if (rbuf[0][3]) begin                       // status packet 08 xx
                                 pad_link <= rbuf[1][7];
                                 if (rbuf[1][7] && !pad_link) load_out(W_LED1, 5'd12);
                             end else if (rbuf[1] == 8'h01 && !pad_link) begin
-                                pad_link <= 1'b1;                       // có dữ liệu = đã kết nối
+                                pad_link <= 1'b1;                       // data received = connected
                                 load_out(W_LED1, 5'd12);
                             end
                         end
@@ -675,7 +675,7 @@ module usb_host #(
                          else err_cnt <= err_cnt + 4'd1;
                 endcase
             end
-            E_UNSUP: ;                                       // chờ rút thiết bị
+            E_UNSUP: ;                                       // wait for device removal
             default: e_state <= E_DISC;
             endcase
         end

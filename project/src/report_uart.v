@@ -1,12 +1,12 @@
 // ============================================================================
-//  report_uart.v - In gói USB ra UART (115200 8N1) để gỡ lỗi / dò bit
+//  report_uart.v - Print USB packets over UART (115200 8N1) for debugging / bit inspection
 //
-//    "USB OK"                                         khi enumerate xong
-//    "X: 00 14 10 00 00 00 00 80 FF 7F 00 00 00 00"   Xbox 360: khối 14 byte
-//    "W: 08 80 00 00 00 00 00 00"                     Xbox không dây: gói trạng thái
-//    "P: 7F 7F 7F 7F 7F 0F 00 00"                     tay cầm HID
-//    "K: 00 00 52 00 00 00 00 00"                     bàn phím
-//  Gói mới đến khi đang in sẽ bị bỏ qua (UART chậm hơn USB).
+//    "USB OK"                                         after enumeration completes
+//    "X: 00 14 10 00 00 00 00 80 FF 7F 00 00 00 00"   Xbox 360: 14-byte block
+//    "W: 08 80 00 00 00 00 00 00"                     Wireless Xbox: status packet
+//    "P: 7F 7F 7F 7F 7F 0F 00 00"                     HID gamepad
+//    "K: 00 00 52 00 00 00 00 00"                     Keyboard
+//  Packets arriving while printing are dropped (UART is slower than USB).
 // ============================================================================
 module report_uart #(
     parameter integer CLK_HZ = 60_000_000,

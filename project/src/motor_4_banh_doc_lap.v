@@ -41,7 +41,7 @@ module motor_driver #(
     input  wire clk,
     input  wire rst_n,
     input  wire enable,
-    // V4 mecanum: MANUAL có PWM và chiều quay riêng cho từng bánh.
+    // V4 mecanum: MANUAL provides independent PWM and direction for each wheel.
     input  wire       manual_duty_enable,
     input  wire [7:0] manual_m1_duty,
     input  wire [7:0] manual_m2_duty,
@@ -55,7 +55,7 @@ module motor_driver #(
     input  wire turn_right_strong,
     input  wire search,
     input  wire search_left,
-    // 1 = đảo chiều đồng thời cả bốn bánh; dùng cho lệnh lùi thủ công.
+    // 1 = reverse all four wheels together; used for manual backward commands.
     input  wire reverse,
 
     output wire tlp_rpwm_1,
@@ -163,8 +163,8 @@ module motor_driver #(
     assign motor_pwm[2] = (duty_m3 != 8'd0) && (pwm_counter < duty_m3);
     assign motor_pwm[3] = (duty_m4 != 8'd0) && (pwm_counter < duty_m4);
 
-    // AUTO dùng biến reverse chung như V3. MANUAL XOR mặt nạ đảo chiều riêng
-    // của từng bánh với cực tính cơ khí gốc, cho phép chuyển động mecanum.
+    // AUTO uses a shared reverse signal as in V3. MANUAL XORs each wheel's
+    // reversal mask bit with its base mechanical polarity for mecanum motion.
     wire [3:0] direction_mask = manual_duty_enable
                               ? (MOTOR_REVERSE_MASK ^ manual_reverse_mask)
                               : (reverse ? ~MOTOR_REVERSE_MASK : MOTOR_REVERSE_MASK);

@@ -1,8 +1,8 @@
 // ============================================================================
-//  led_ctrl.v - 4 LED theo trạng thái nút (từ pad_decode)
-//    Mỗi lần NHẤN act[i]: bật/tắt nhấp nháy LEDi; đang GIỮ: LEDi sáng liên tục.
-//    START: tắt nháy tất cả     SELECT/BACK: đảo nháy tất cả
-//    Chưa có thiết bị: 4 LED chạy đuổi.   Thiết bị không hỗ trợ: 4 LED sáng.
+//  led_ctrl.v - 4 LEDs controlled by button states (from pad_decode)
+//    Each PRESS of act[i] toggles LEDi blinking; while HELD, LEDi stays on.
+//    START: disable all blinking     SELECT/BACK: toggle all blinking
+//    No device: 4-LED chase pattern. Unsupported device: all 4 LEDs on.
 // ============================================================================
 module led_ctrl #(
     parameter integer CLK_HZ   = 60_000_000,

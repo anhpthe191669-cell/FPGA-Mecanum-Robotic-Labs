@@ -1,14 +1,14 @@
 // ============================================================================
-//  oled_i2c.v - Hiển thị trạng thái USB HID lên OLED I2C (SSD1306 / SH1106)
+//  oled_i2c.v - Display USB HID status on an I2C OLED (SSD1306 / SH1106)
 //
-//  Bus I2C của ACG525 (dùng chung OLED + RTC + EEPROM):  SCL = R3, SDA = T3
-//  - Tự dò địa chỉ OLED: thử 0x3C, nếu NACK thử 0x3D (luân phiên).
-//  - Ghi theo chế độ page addressing (B0+page, cột thấp, cột cao) -> chạy được
-//    trên cả SSD1306 và SH1106 (SH1106: đặt COL_OFFSET = 2).
-//  - Quét lại toàn màn hình liên tục (~40 khung/s ở 400 kHz).
+//  ACG525 I2C bus (shared by OLED + RTC + EEPROM): SCL = R3, SDA = T3
+//  - Automatically probe the OLED address: try 0x3C, then 0x3D on NACK (alternating).
+//  - Write in page-addressing mode (B0+page, low column, high column), supporting
+//    both SSD1306 and SH1106 (set COL_OFFSET = 2 for SH1106).
+//  - Continuously refresh the entire display (approximately 40 frames/s at 400 kHz).
 //
-//  Nội dung (font 5x7, 16 ký tự x 8 dòng; OLED 128x32 hiện dòng 1..4)
-//   Xbox 360:                     Tay cầm HID / bàn phím:
+//  Content (5x7 font, 16 characters x 8 lines; 128x32 OLED shows lines 1..4)
+//   Xbox 360:                     HID gamepad / keyboard:
 //    0 USB FS > OLED               USB LS > OLED
 //    1 X360W 045E:0719             PAD  0079:0006
 //    2 STK L7F80 R0000             B0-3 7F 7F 7F 7F
@@ -17,26 +17,26 @@
 //    5 LED #*.. N:002A             LED #*.. N:002A
 //    6 PAD1 LINKED                 ACG525  GW5A-25
 //    7 UART 115200 8N1             UART 115200 8N1
-//   STK = byte cao cần trái X,Y / cần phải X,Y (hex, có dấu: 7F = tận cùng +)
-//   TRG = cò LT/RT; G = GUIDE, L/R = nhấn cần trái/phải
-//   D = hướng; YAXB = nút mặt; [ ] = LB RB; S = BACK, T = START
+//   STK = high bytes of left-stick X,Y / right-stick X,Y (signed hex: 7F = positive limit)
+//   TRG = LT/RT triggers; G = GUIDE, L/R = left/right stick clicks
+//   D = directions; YAXB = face buttons; [ ] = LB RB; S = BACK, T = START
 // ============================================================================
 module oled_i2c #(
     parameter integer CLK_HZ     = 60_000_000,
     parameter integer I2C_HZ     = 400_000,
-    parameter integer OLED_H     = 64,        // 64 (0.96") hoặc 32 (0.91")
+    parameter integer OLED_H     = 64,        // 64 (0.96") or 32 (0.91")
     parameter integer COL_OFFSET = 0,         // 0 = SSD1306, 2 = SH1106
-    parameter [6:0]   ADDR0      = 7'h3C,     // địa chỉ thử trước
-    parameter integer FLIP       = 0,         // 1 = lật 180° nếu chữ hiện ngược
-    parameter integer PWR_MS     = 100        // chờ OLED ổn định nguồn sau khi bật
+    parameter [6:0]   ADDR0      = 7'h3C,     // first address to probe
+    parameter integer FLIP       = 0,         // 1 = rotate 180 degrees if the text is upside down
+    parameter integer PWR_MS     = 100        // wait for OLED power to stabilize after startup
 )(
     input  wire        clk,
     input  wire        rst,
-    // ---- chân I2C (open-drain) ----
-    output wire        scl_low,     // 1 = kéo SCL xuống 0
-    output wire        sda_low,     // 1 = kéo SDA xuống 0
+    // ---- I2C pins (open-drain) ----
+    output wire        scl_low,     // 1 = pull SCL low
+    output wire        sda_low,     // 1 = pull SDA low
     input  wire        sda_in,
-    // ---- trạng thái cần hiển thị ----
+    // ---- status to display ----
     input  wire         connected,
     input  wire         configured,
     input  wire         unsup,
@@ -45,20 +45,20 @@ module oled_i2c #(
     input  wire         pad_link,
     input  wire [15:0]  dev_vid,
     input  wire [15:0]  dev_pid,
-    input  wire [111:0] blk,         // 14 byte: HID = gói thô, Xbox = khối tay cầm
+    input  wire [111:0] blk,         // 14 bytes: HID = raw packet, Xbox = gamepad block
     input  wire [15:0]  rep_cnt,
-    input  wire [3:0]   dec_dir,     // {→,←,↓,↑}
-    input  wire [3:0]   dec_btn,     // HID: nút 4..1
-    input  wire [15:0]  xb,          // Xbox: {khối[3], khối[2]}
+    input  wire [3:0]   dec_dir,     // {right, left, down, up}
+    input  wire [3:0]   dec_btn,     // HID: buttons 4..1
+    input  wire [15:0]  xb,          // Xbox: {block[3], block[2]}
     input  wire [7:0]   lt, rt, lx, ly, rx, ry,
     input  wire         dec_sel,
     input  wire         dec_sta,
     input  wire [3:0]   st_held,
     input  wire [3:0]   st_blink,
-    output reg         oled_ok      // 1 = OLED trả ACK, đang quét màn hình
+    output reg         oled_ok      // 1 = OLED acknowledged; display refresh is active
 );
     // ======================================================================
-    //  1. I2C master chỉ ghi (START, n byte, STOP), 4 pha / bit
+    //  1. Write-only I2C master (START, n bytes, STOP), 4 phases per bit
     // ======================================================================
     localparam integer QDIV = (CLK_HZ + 4 * I2C_HZ - 1) / (4 * I2C_HZ);
     reg [15:0] qcnt;
@@ -76,9 +76,9 @@ module oled_i2c #(
     reg        lastb, ackb;
     reg        scl_l, sda_l;
     reg        i_start, i_done, i_nack;
-    reg [7:0]  idx;                 // chỉ số byte KẾ TIẾP sẽ nạp
-    reg [7:0]  byte_in;             // byte tại idx (do sequencer cấp)
-    reg        last_in;             // byte tại idx là byte cuối
+    reg [7:0]  idx;                 // index of the NEXT byte to load
+    reg [7:0]  byte_in;             // byte at idx (provided by the sequencer)
+    reg        last_in;             // byte at idx is the last byte
     assign scl_low = scl_l;
     assign sda_low = sda_l;
 
@@ -94,16 +94,16 @@ module oled_i2c #(
             q <= q + 2'd1;
             case (ist)
             I_START: case (q)
-                2'd0: begin scl_l <= 1'b0; sda_l <= 1'b0; end      // SCL=1, SDA=1 (bus rảnh)
-                2'd1: ;                                             // giữ rảnh: t_BUF >= 1.3 us
-                2'd2: sda_l <= 1'b1;                                // SDA xuống khi SCL=1 = START
+                2'd0: begin scl_l <= 1'b0; sda_l <= 1'b0; end      // SCL=1, SDA=1 (bus idle)
+                2'd1: ;                                             // hold idle: t_BUF >= 1.3 us
+                2'd2: sda_l <= 1'b1;                                // SDA falls while SCL=1: START
                 2'd3: begin scl_l <= 1'b1; sh <= byte_in; lastb <= last_in; idx <= idx + 8'd1;
                             bitn <= 4'd0; ist <= I_BIT; end
             endcase
             I_BIT: case (q)
                 2'd0: begin scl_l <= 1'b1; sda_l <= (bitn == 4'd8) ? 1'b0 : ~sh[7]; end
-                2'd1: scl_l <= 1'b0;                                // SCL lên
-                2'd2: if (bitn == 4'd8) ackb <= sda_s[1];           // đọc ACK
+                2'd1: scl_l <= 1'b0;                                // SCL rises
+                2'd2: if (bitn == 4'd8) ackb <= sda_s[1];           // sample ACK
                 2'd3: begin
                     scl_l <= 1'b1;
                     if (bitn == 4'd8) begin
@@ -118,8 +118,8 @@ module oled_i2c #(
             endcase
             I_STOP: case (q)
                 2'd0: begin scl_l <= 1'b1; sda_l <= 1'b1; end
-                2'd1: scl_l <= 1'b0;                                // SCL lên
-                2'd2: sda_l <= 1'b0;                                // SDA lên khi SCL=1
+                2'd1: scl_l <= 1'b0;                                // SCL rises
+                2'd2: sda_l <= 1'b0;                                // SDA rises while SCL=1
                 2'd3: begin ist <= I_IDLE; i_done <= 1'b1; end
             endcase
             default: ist <= I_IDLE;
@@ -128,7 +128,7 @@ module oled_i2c #(
     end
 
     // ======================================================================
-    //  2. Nội dung chữ: 8 dòng x 16 ký tự
+    //  2. Text content: 8 lines x 16 characters
     // ======================================================================
     function [7:0] hx; input [3:0] n; begin
         hx = (n < 4'd10) ? (8'h30 + n) : (8'h37 + n);
@@ -145,8 +145,8 @@ module oled_i2c #(
     wire [39:0] lab  = (dev_type == 3'd1) ? "KBD  " : (dev_type == 3'd2) ? "PAD  " :
                        (dev_type == 3'd3) ? "X360 " : "X360W";
 
-    reg  [127:0] line_txt;          // dòng đang vẽ, ký tự đầu ở bit cao
-    reg  [2:0]   tline;             // dòng logic cần lấy chữ
+    reg  [127:0] line_txt;          // line being drawn; first character in the high bits
+    reg  [2:0]   tline;             // logical line whose text is requested
     always @* begin
         case (tline)
         3'd0: line_txt = {"USB ", fs ? "FS" : "LS", " > OLED   "};
@@ -186,7 +186,7 @@ module oled_i2c #(
     end
 
     // ======================================================================
-    //  3. Sequencer: khởi tạo -> (lệnh page, dữ liệu page) lặp lại
+    //  3. Sequencer: initialize -> repeat (page commands, page data)
     // ======================================================================
     localparam integer NPAGE = (OLED_H == 32) ? 4 : 8;
     localparam [7:0] MUX   = (OLED_H == 32) ? 8'h1F : 8'h3F;
@@ -210,7 +210,7 @@ module oled_i2c #(
             8'd18: init_cmd = 8'hD9;  8'd19: init_cmd = 8'hF1; // precharge
             8'd20: init_cmd = 8'hDB;  8'd21: init_cmd = 8'h40; // VCOMH
             8'd22: init_cmd = 8'hA4;                         // RAM -> display
-            8'd23: init_cmd = 8'hA6;                         // normal (không đảo)
+            8'd23: init_cmd = 8'hA6;                         // normal (not inverted)
             default: init_cmd = 8'hAF;                       // display on
         endcase
     end endfunction
@@ -226,14 +226,14 @@ module oled_i2c #(
     reg [23:0] wcnt;
     wire [7:0] col_base = COL_OFFSET;
 
-    // chữ + font cho byte dữ liệu tại idx (cột = idx-2)
+    // text + font for the data byte at idx (column = idx-2)
     wire [7:0] dcol  = idx - 8'd2;
     always @* tline = (OLED_H == 32) ? (page[1:0] + 3'd1) : page;
     wire [7:0] ch    = line_txt[127 - {dcol[6:3], 3'b000} -: 8];
     wire [7:0] fbits;
     font_rom u_font (.clk(clk), .ch(ch), .col(dcol[2:0]), .bits(fbits));
 
-    // byte cấp cho I2C master
+    // byte supplied to the I2C master
     always @* begin
         last_in = 1'b0;
         if (idx == 8'd0) byte_in = {addr, 1'b0};
@@ -256,13 +256,13 @@ module oled_i2c #(
         if (rst) begin
             qs <= Q_PWR; wcnt <= 24'd0; addr <= ADDR0; oled_ok <= 1'b0; page <= 3'd0;
         end else case (qs)
-        Q_PWR: begin                                   // chờ OLED ổn định nguồn (PWR_MS)
+        Q_PWR: begin                                   // wait for OLED power to stabilize (PWR_MS)
             wcnt <= wcnt + 24'd1;
             if (wcnt == CLK_HZ / 1000 * PWR_MS) qs <= Q_INIT;
         end
         Q_INIT:  if (ist == I_IDLE) begin ttype <= T_INIT; i_start <= 1'b1; qs <= Q_INITW; end
         Q_INITW: if (i_done) begin
-            if (i_nack) begin                          // sai địa chỉ / không có OLED
+            if (i_nack) begin                          // wrong address / no OLED
                 oled_ok <= 1'b0;
                 addr <= (addr == 7'h3C) ? 7'h3D : 7'h3C;
                 wcnt <= 24'd0; qs <= Q_RETRY;
@@ -283,7 +283,7 @@ module oled_i2c #(
                 qs <= Q_PCMD;
             end
         end
-        default: begin                                 // Q_RETRY: nghỉ 10 ms rồi khởi tạo lại
+        default: begin                                 // Q_RETRY: wait 10 ms, then initialize again
             wcnt <= wcnt + 24'd1;
             if (wcnt == CLK_HZ / 100) qs <= Q_INIT;
         end

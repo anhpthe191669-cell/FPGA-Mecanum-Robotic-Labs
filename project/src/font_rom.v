@@ -1,7 +1,7 @@
 // ============================================================================
-//  font_rom.v - Font 5x7 (X11 misc-fixed '5x7', public domain) trong ô 8x8
-//  Sinh tự động. Mỗi ký tự 8 cột, mỗi cột 1 byte: bit0 = hàng trên cùng
-//  (đúng định dạng 1 page của SSD1306/SH1106). ASCII 0x20..0x7E.
+//  font_rom.v - 5x7 font (X11 misc-fixed '5x7', public domain) in an 8x8 cell
+//  Automatically generated. Each character has 8 columns, one byte per column:
+//  bit0 is the top row (one SSD1306/SH1106 page). ASCII 0x20..0x7E.
 // ============================================================================
 module font_rom (
     input  wire       clk,
@@ -12,7 +12,7 @@ module font_rom (
     reg [9:0] a_d = 10'h3FF;
     always @(posedge clk) begin
         a_d <= {ch[6:0], col};
-        if ({ch[6:0], col} != a_d)          // chỉ tra bảng khi địa chỉ đổi
+        if ({ch[6:0], col} != a_d)          // look up the table only when the address changes
         case ({ch[6:0], col})
             10'h10B: bits <= 8'h2F;   // '!'
             10'h112: bits <= 8'h07;   // '"'

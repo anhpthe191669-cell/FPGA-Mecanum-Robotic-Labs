@@ -1,31 +1,31 @@
-# Lab 02 — Đồng bộ đầu vào và lọc ổn định
+# Lab 02 — Input Synchronization and Stability Filtering
 
-## Mục tiêu
+## Objectives
 
-Đưa đầu vào bất đồng bộ vào miền clock 50 MHz và loại bỏ các thay đổi ngắn hơn ngưỡng ổn định.
+Synchronize asynchronous inputs into the 50 MHz clock domain and reject changes shorter than the required stability interval.
 
-## Tệp tham khảo
+## Reference Files
 
-- `project/src/debound.v` — `sensor_filter`, bộ lọc 5 kênh active-low.
+- [`project/src/debound.v`](../../project/src/debound.v) — `sensor_filter`, a five-channel active-low sensor filter.
 
-## Nhiệm vụ
+## Tasks
 
-1. Vẽ đường đi `sensor_in -> sync1 -> sync2 -> candidate -> sensor_out`.
-2. Mô phỏng một xung nhiễu ngắn hơn `FILTER_CYCLES`, một lần chuyển ổn định, và nhiễu lặp.
-3. Đo độ trễ theo chu kỳ clock cho tham số mô phỏng nhỏ; tính giá trị xấp xỉ ở 50 MHz cho `FILTER_CYCLES=2,500`.
-4. Phần mở rộng: viết bộ lọc riêng cho KEY có tạo sự kiện nhấn một lần. Không giả định module lọc cảm biến hiện tại đã tạo pulse/debounce cho nút.
+1. Draw the signal path `sensor_in -> sync1 -> sync2 -> candidate -> sensor_out`.
+2. Simulate a glitch shorter than `FILTER_CYCLES`, a stable transition, and repeated glitches.
+3. Measure latency in clock cycles using small simulation parameters. Estimate the latency at 50 MHz for `FILTER_CYCLES=2,500`.
+4. Extension: write a separate KEY input filter that generates one event per press. Do not assume that the existing sensor filter already provides button debouncing or a one-shot pulse.
 
-## Kiểm thử tối thiểu
+## Minimum Test Cases
 
-- Reset khởi tạo đầu vào active-low ở mức “không thấy line”.
-- Thay đổi ngắn không cập nhật đầu ra lọc.
-- Thay đổi ổn định đủ chu kỳ được chấp nhận.
-- Kiểm tra `ready` là bộ đếm startup cố định, không phải báo cáo liên tục về độ ổn định mọi đầu vào.
+- Reset initializes the active-low sensor state to "no line detected."
+- Short changes do not update the filtered output.
+- A change that remains stable for the required number of cycles is accepted.
+- Verify that `ready` is driven by a fixed startup counter, rather than continuously reporting whether all inputs are stable.
 
-## Nộp bài
+## Deliverables
 
-Testbench/waveform cho xung nhiễu và chuyển ổn định, giải thích số chu kỳ trễ và câu trả lời báo cáo.
+Submit a testbench and waveforms for glitches and stable transitions, an explanation of the latency in clock cycles, and your report answers.
 
-## Câu hỏi
+## Questions
 
-Hai tầng FF và bộ đếm ổn định giải quyết hai vấn đề nào khác nhau? Vì sao mô phỏng không chứng minh loại bỏ hoàn toàn metastability?
+What two different problems do the two flip-flop stages and the stability counter address? Why can simulation not prove that metastability has been completely eliminated?

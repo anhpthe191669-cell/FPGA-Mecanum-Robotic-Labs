@@ -1,32 +1,32 @@
-# Lab 03 — FSM và LED 7 đoạn 74HC595
+# Lab 03 — FSM and 74HC595 Seven-Segment Display
 
-## Mục tiêu
+## Objectives
 
-Theo dõi FSM dịch/latch và cách xuất nhiều chữ số qua serial shift register.
+Trace the shift/latch FSM and understand how multiple digits are driven through a serial shift register.
 
-## Tệp tham khảo
+## Reference Files
 
-- `project/src/seg7_74hc595.v` — module điều khiển display.
-- `project/src/robot_gamepad_v4_top.v` — display trong hệ thống hiện tại.
+- [`project/src/seg7_74hc595.v`](../../project/src/seg7_74hc595.v) — the display driver module.
+- [`project/src/robot_gamepad_v4_top.v`](../../project/src/robot_gamepad_v4_top.v) — display integration in the current system.
 
-## Nhiệm vụ
+## Tasks
 
-1. Xác định các trạng thái FSM và vai trò `DIO`, `SCLK`, `RCLK`.
-2. Hiển thị giá trị BCD `0`–`9` từ counter Lab 01.
-3. Kiểm tra thứ tự shift/latch và digit-select trên waveform hoặc logic analyzer.
-4. Phần mở rộng: hiển thị `00`–`99` hoặc mode AUTO/MANUAL. Nếu counter là binary, tự thiết kế hoặc mô tả khối binary-to-BCD; driver nhận nibble BCD và không tự đổi nhiều chữ số binary sang BCD.
+1. Identify the FSM states and the roles of `DIO`, `SCLK`, and `RCLK`.
+2. Display BCD values `0`–`9` from the counter created in Lab 01.
+3. Check the shift/latch sequence and digit selection using waveforms or a logic analyzer.
+4. Extension: display `00`–`99` or the AUTO/MANUAL mode. If the counter is binary, design or describe a binary-to-BCD conversion block. The driver accepts BCD nibbles and does not automatically convert a multi-digit binary value to BCD.
 
-## Kiểm thử tối thiểu
+## Minimum Test Cases
 
-- Reset đưa FSM về trạng thái xác định.
-- Dữ liệu được shift trước khi latch.
-- Digit select theo đúng mapping board; kiểm tra active-low segment và cực tính digit theo ghi chú RTL.
-- Trạng thái display ổn định, không nhảy digit sai.
+- Reset places the FSM in a defined state.
+- Data is shifted before it is latched.
+- Digit selection follows the board mapping. Verify active-low segment signals and digit polarity against the RTL comments.
+- The display remains stable without selecting unintended digits.
 
-## Nộp bài
+## Deliverables
 
-Sơ đồ FSM, waveform 3 tín hiệu serial, bảng digit/BCD, ảnh display và báo cáo.
+Submit the FSM diagram, waveforms of the three serial signals, a digit/BCD table, display photos, and a report.
 
-## Câu hỏi
+## Questions
 
-Vì sao dữ liệu serial cần tín hiệu latch riêng? Điều gì gây ghosting hoặc thứ tự chữ số sai?
+Why does serial data need a separate latch signal? What causes ghosting or incorrect digit order?

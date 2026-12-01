@@ -1,15 +1,15 @@
 // ============================================================================
-//  usb_phy.v - USB 1.1 PHY hai tốc độ: Low-Speed 1.5 Mb/s / Full-Speed 12 Mb/s
+//  usb_phy.v - Dual-speed USB 1.1 PHY: Low-Speed 1.5 Mb/s / Full-Speed 12 Mb/s
 //  Target : Gowin GW5A - Verilog-2001
 //
-//  * CLK_HZ phải là bội số của 12 MHz (khuyên dùng 60 MHz: FS = 5 clk/bit,
-//    LS = 40 clk/bit -> phát không jitter).
-//  * Chọn tốc độ lúc chạy bằng 'fs' (host tự nhận khi thiết bị cắm vào).
+//  * CLK_HZ must be a multiple of 12 MHz (60 MHz recommended: FS = 5 clk/bit,
+//    LS = 40 clk/bit -> jitter-free transmission).
+//  * Select the speed at runtime with 'fs' (the host detects it on attachment).
 //  * TX : SYNC + NRZI + bit-stuffing + EOP, keep-alive LS, bus reset
-//  * RX : khôi phục pha ở mọi cạnh, lấy mẫu giữa bit, dò SYNC, NRZI, bỏ stuff
+//  * RX : recover phase at each edge, sample at mid-bit, detect SYNC, decode NRZI, unstuff
 //
-//  Mức đường truyền:      Low-Speed            Full-Speed
-//     J (rảnh)           D+=0 D-=1            D+=1 D-=0
+//  Line states:          Low-Speed            Full-Speed
+//     J (idle)           D+=0 D-=1            D+=1 D-=0
 //     K                  D+=1 D-=0            D+=0 D-=1
 //     SE0                D+=0 D-=0            D+=0 D-=0
 // ============================================================================
@@ -19,30 +19,30 @@ module usb_phy #(
     input  wire       clk,
     input  wire       rst,
     input  wire       fs,          // 1 = Full-Speed, 0 = Low-Speed
-    // ---- chân USB ----
+    // ---- USB pins ----
     input  wire       dp_i,
     input  wire       dm_i,
     output reg        dp_o,
     output reg        dm_o,
     output reg        oe,
-    // ---- phát ----
-    input  wire       bus_reset,   // =1: ép SE0 (USB bus reset)
-    input  wire       ka_start,    // xung: keep-alive Low-Speed (EOP)
-    input  wire       tx_start,    // xung: bắt đầu gói (SYNC + các byte)
+    // ---- transmit ----
+    input  wire       bus_reset,   // =1: force SE0 (USB bus reset)
+    input  wire       ka_start,    // pulse: Low-Speed keep-alive (EOP)
+    input  wire       tx_start,    // pulse: start packet (SYNC + bytes)
     input  wire [7:0] tx_data,
     input  wire       tx_last,
     output reg        tx_load,
     output reg        tx_done,
     output wire       tx_busy,
-    // ---- thu ----
+    // ---- receive ----
     output reg  [7:0] rx_data,
     output reg        rx_valid,
     output reg        rx_active,
     output reg        rx_eop,
     output reg        rx_err,
-    // ---- trạng thái ----
-    output wire [1:0] line_state,  // {D+, D-} đã đồng bộ (mức thô)
-    output reg        bit_tick     // 1 xung / bit ở tốc độ hiện tại
+    // ---- status ----
+    output wire [1:0] line_state,  // synchronized {D+, D-} (raw line levels)
+    output reg        bit_tick     // one pulse per bit at the current speed
 );
     localparam integer DIV_LS = CLK_HZ / 1_500_000;   // 40 @ 60 MHz
     localparam integer DIV_FS = CLK_HZ / 12_000_000;  //  5 @ 60 MHz
@@ -52,7 +52,7 @@ module usb_phy #(
     wire [1:0] LJ = fs ? 2'b10 : 2'b01;
     wire [1:0] LK = fs ? 2'b01 : 2'b10;
 
-    // ---------------- đồng bộ chân vào ----------------
+    // ---------------- input pin synchronization ----------------
     reg [1:0] dp_s, dm_s;
     reg [1:0] ls_d;
     wire [1:0] ls = {dp_s[1], dm_s[1]};
@@ -64,7 +64,7 @@ module usb_phy #(
     end
     wire ls_change = (ls != ls_d);
 
-    // ---------------- nhịp bit phát ----------------
+    // ---------------- transmit bit timing ----------------
     reg [7:0] tcnt;
     always @(posedge clk) begin
         if (rst) begin
@@ -76,7 +76,7 @@ module usb_phy #(
     end
 
     // ================================================================
-    //  BỘ PHÁT
+    //  TRANSMITTER
     // ================================================================
     localparam [2:0] T_IDLE = 3'd0, T_BITS = 3'd1, T_TAIL = 3'd2,
                      T_EOP2 = 3'd3, T_EOPJ = 3'd4, T_REL  = 3'd5, T_RST = 3'd6;
@@ -113,7 +113,7 @@ module usb_phy #(
                 end
             end
             T_BITS: if (bit_tick) begin
-                if (tones == 3'd6) begin          // chèn bit-stuff
+                if (tones == 3'd6) begin          // insert a stuffed bit
                     tlvl <= ~tlvl; drive_lvl(~tlvl); tones <= 3'd0;
                 end else begin
                     if (tsh[0]) begin drive_lvl(tlvl); tones <= tones + 3'd1; end
@@ -145,14 +145,14 @@ module usb_phy #(
     end
 
     // ================================================================
-    //  BỘ THU
+    //  RECEIVER
     // ================================================================
     reg [7:0] rcnt;
     wire      rx_samp = (rcnt == 8'd0) && !ls_change;
     always @(posedge clk) begin
         if (rst)            rcnt <= 8'd0;
-        else if (ls_change) rcnt <= half_m1;      // cạnh: lấy mẫu sau ~1/2 bit
-        else if (rcnt == 0) rcnt <= div_m1;       // rồi mỗi bit một lần
+        else if (ls_change) rcnt <= half_m1;      // edge: sample after approximately half a bit
+        else if (rcnt == 0) rcnt <= div_m1;       // then sample once per bit
         else                rcnt <= rcnt - 8'd1;
     end
 
@@ -161,7 +161,7 @@ module usb_phy #(
     reg [1:0] rprev;
     reg [2:0] rzeros, rones, rbit;
     reg [7:0] rsh;
-    wire      rb = (ls == rprev);                // NRZI: không đổi mức = '1'
+    wire      rb = (ls == rprev);                // NRZI: unchanged level = '1'
 
     always @(posedge clk) begin
         rx_valid <= 1'b0;
@@ -180,7 +180,7 @@ module usb_phy #(
                     rprev <= ls;
                     if (!rb) begin
                         if (rzeros != 3'd7) rzeros <= rzeros + 3'd1;
-                    end else if (rzeros >= 3'd3) begin   // ...KK: hết SYNC
+                    end else if (rzeros >= 3'd3) begin   // ...KK: end of SYNC
                         rones <= 3'd1; rbit <= 3'd0; rx_active <= 1'b1; rxs <= R_DATA;
                     end else
                         rzeros <= 3'd0;

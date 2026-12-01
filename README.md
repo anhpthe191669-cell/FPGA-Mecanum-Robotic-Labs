@@ -4,6 +4,10 @@
 
 This repository provides learning materials for the **Gowin ACG525 / GW5A-25A** board using **Verilog-2001**. The labs progress from counters, input synchronization, and displays to line-sensor processing, four-motor control, and USB gamepad integration.
 
+## Robot Demonstration Videos
+
+Watch videos of the robot in operation on the [Tunas YouTube channel](https://www.youtube.com/@tunaaa._.2285).
+
 ## Lab Overview
 
 Open each lab guide for its objectives, tasks, test cases, and submission requirements. Complete the labs in order, from Lab 01 to Lab 06.

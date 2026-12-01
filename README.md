@@ -15,7 +15,7 @@ Open each lab guide for its objectives, tasks, test cases, and submission requir
 | [Lab 03 — FSM and Seven-Segment Display](labs/Lab03-Seven-Segment-Display/README.md) | BCD display, serial shifting, and output latching through a 74HC595 | [`seg7_74hc595.v`](project/src/seg7_74hc595.v) |
 | [Lab 04 — Line Sensors and PID Control](labs/Lab04-Line-Sensor-Control/README.md) | Five active-low sensors, weighted error, integer PID, and line-loss timeouts | [`line_search.v`](project/src/line_search.v) |
 | [Lab 05 — PWM and Motor Drivers](labs/Lab05-PWM-Motor-Driver/README.md) | Signed wheel commands, PWM, calibration, and independent acceleration ramps | [`motor_4_banh_doc_lap.v`](project/src/motor_4_banh_doc_lap.v) |
-| [Lab 06 — System Integration](labs/Lab06-System-Integration/README.md) | AUTO arming, analog left-stick Mecanum control, CDC, and a report watchdog | [`robot_gamepad_v3_top.v`](project/src/robot_gamepad_v3_top.v) |
+| [Lab 06 — AUTO/MANUAL and USB Gamepad Integration](labs/Lab%2006%20%E2%80%94%20AUTO-MANUAL%20and%20USB%20Gamepad%20Integration/README.md) | AUTO arming, analog left-stick Mecanum control, CDC, and a report watchdog | [`robot_gamepad_v3_top.v`](project/src/robot_gamepad_v3_top.v) |
 
 ## Repository Structure
 
@@ -33,7 +33,7 @@ FPGA-Mecanum-Robotic-Labs/
 │   ├── Lab03-Seven-Segment-Display/
 │   ├── Lab04-Line-Sensor-Control/
 │   ├── Lab05-PWM-Motor-Driver/
-│   └── Lab06-System-Integration/
+│   └── Lab 06 — AUTO-MANUAL and USB Gamepad Integration/
 └── project/
     ├── README.md                        # Baseline project information
     ├── UPSTREAM.md                      # Source attribution and usage rights

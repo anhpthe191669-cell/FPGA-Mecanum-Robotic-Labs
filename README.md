@@ -6,7 +6,9 @@ This repository provides learning materials for the **Gowin ACG525 / GW5A-25A** 
 
 ## Robot Demonstration Videos
 
-Watch videos of the robot in operation on the [Tunas YouTube channel](https://www.youtube.com/@tunaaa._.2285).
+Click the thumbnail below to watch the robot in operation.
+
+[![Watch the FPGA Mecanum robot demonstration](https://img.youtube.com/vi/5Hn3e_eYzBw/hqdefault.jpg)](https://www.youtube.com/shorts/5Hn3e_eYzBw)
 
 ## Lab Overview
 

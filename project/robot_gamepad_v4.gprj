@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW5A-25A" pn="GW5A-LV25UG324C2/I1">gw5a25a-008</Device>
+    <FileList>
+        <File path="src/robot_gamepad_v4_top.v" type="file.verilog" enable="1"/>
+        <File path="src/gamepad_mode_control.v" type="file.verilog" enable="1"/>
+        <File path="src/clk.v" type="file.verilog" enable="1"/>
+        <File path="src/debound.v" type="file.verilog" enable="1"/>
+        <File path="src/seg7_74hc595.v" type="file.verilog" enable="1"/>
+        <File path="src/line_search.v" type="file.verilog" enable="1"/>
+        <File path="src/motor_4_banh_doc_lap.v" type="file.verilog" enable="1"/>
+        <File path="src/usb_phy.v" type="file.verilog" enable="1"/>
+        <File path="src/usb_host.v" type="file.verilog" enable="1"/>
+        <File path="src/pad_decode.v" type="file.verilog" enable="1"/>
+        <File path="src/led_ctrl.v" type="file.verilog" enable="1"/>
+        <File path="src/report_uart.v" type="file.verilog" enable="1"/>
+        <File path="src/font_rom.v" type="file.verilog" enable="1"/>
+        <File path="src/oled_i2c.v" type="file.verilog" enable="1"/>
+        <File path="src/usb_input_core.v" type="file.verilog" enable="1"/>
+        <File path="src/gowin_pll60.v" type="file.verilog" enable="1"/>
+        <File path="src/robot_gamepad_v4.cst" type="file.cst" enable="1"/>
+        <File path="src/robot_gamepad_v4.sdc" type="file.sdc" enable="1"/>
+    </FileList>
+</Project>

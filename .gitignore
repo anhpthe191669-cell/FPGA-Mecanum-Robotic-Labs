@@ -1,0 +1,24 @@
+# Gowin EDA generated output (keep source project, constraints, and scripts)
+impl/
+*.fs
+*.bin
+*.bit
+*.log
+*.jou
+*.tmp
+*.bak
+*.swp
+*.wlf
+*.vcd
+*.fst
+__pycache__/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Private credentials / local machine settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key

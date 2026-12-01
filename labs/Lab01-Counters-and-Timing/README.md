@@ -7,7 +7,7 @@ Understand the 50 MHz system clock, synchronous/asynchronous reset as implemente
 ## Reference Files
 
 - [`project/src/clk.v`](../../project/src/clk.v) — the `clk_tick_gen` module.
-- [`project/src/robot_gamepad_v4_top.v`](../../project/src/robot_gamepad_v4_top.v) — how the tick updates the line controller.
+- [`project/src/robot_gamepad_v3_top.v`](../../project/src/robot_gamepad_v3_top.v) — the 10 kHz control enable; `line_search` divides it by ten for 1 kHz PID updates.
 
 ## Tasks
 

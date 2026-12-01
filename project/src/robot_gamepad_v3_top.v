@@ -1,11 +1,11 @@
 `timescale 1ns/1ps
 
 // ============================================================================
-// ACG525 line-following robot + USB gamepad through the GPIO header - V4.
+// ACG525 line-following robot + USB gamepad through the GPIO header - V3.
 // USB: D+=C17, D-=C18. Motor pins have been moved to new locations in
-// robot_gamepad_v4.cst, so the motors no longer use C17/C18.
+// robot_gamepad_v3.cst, so the motors no longer use C17/C18.
 // ============================================================================
-module robot_gamepad_v4_top #(
+module robot_gamepad_v3_top #(
     parameter integer CLK_FREQ_HZ       = 50_000_000,
     parameter integer CONTROL_FREQ_HZ   = 10_000,
     parameter integer FILTER_CYCLES     = 2_500,
@@ -42,8 +42,8 @@ module robot_gamepad_v4_top #(
     wire control_tick;
     wire [4:0] sensor_filtered;
     wire sensor_ready;
-    wire auto_forward, auto_turn_left, auto_turn_left_strong;
-    wire auto_turn_right, auto_turn_right_strong, auto_search, auto_search_left;
+    wire signed [8:0] auto_left_cmd, auto_right_cmd;
+    wire line_detected, line_search_active, auto_fault_stop;
 
     clk_tick_gen #(.CLK_FREQ_HZ(CLK_FREQ_HZ), .TICK_FREQ_HZ(CONTROL_FREQ_HZ)) u_tick (
         .clk(clk), .rst_n(rst_n), .tick_5k(control_tick)
@@ -56,9 +56,10 @@ module robot_gamepad_v4_top #(
 
     line_search u_line (
         .clk(clk), .rst_n(rst_n), .update_en(control_tick && sensor_ready),
-        .sensor_out(sensor_filtered), .forward(auto_forward), .turn_left(auto_turn_left),
-        .turn_left_strong(auto_turn_left_strong), .turn_right(auto_turn_right),
-        .turn_right_strong(auto_turn_right_strong), .search(auto_search), .search_left(auto_search_left)
+        .sensor_out(sensor_filtered),
+        .left_cmd(auto_left_cmd), .right_cmd(auto_right_cmd),
+        .line_detected(line_detected), .search_active(line_search_active),
+        .fault_stop(auto_fault_stop)
     );
 
     // ---------------- USB gamepad: PLL 50 -> 60 MHz ----------------
@@ -67,7 +68,12 @@ module robot_gamepad_v4_top #(
 
     wire usb_dp_o, usb_dm_o, usb_oe, scl_low, sda_low;
     wire controller_ready_60, controller_back_60, controller_update_60;
-    wire [3:0] controller_act_60;
+    wire [3:0] controller_act_60, controller_digital_60;
+    wire signed [7:0] controller_x_60, controller_y_60;
+    wire controller_axis_valid_60;
+    wire controller_update_50, controller_back_50, controller_axis_valid_50;
+    wire [3:0] controller_digital_50;
+    wire signed [7:0] controller_x_50, controller_y_50;
     wire [3:0] usb_led_raw;
     assign usb_dp  = usb_oe ? usb_dp_o : 1'bz;
     assign usb_dm  = usb_oe ? usb_dm_o : 1'bz;
@@ -81,47 +87,56 @@ module robot_gamepad_v4_top #(
         .i2c_scl_low(scl_low), .i2c_sda_low(sda_low), .i2c_sda_in(i2c_sda),
         .controller_ready(controller_ready_60), .controller_act(controller_act_60),
         .controller_start(), .controller_back(controller_back_60),
-        .controller_update(controller_update_60)
+        .controller_update(controller_update_60),
+        .controller_digital(controller_digital_60),
+        .controller_x(controller_x_60), .controller_y(controller_y_60),
+        .controller_axis_valid(controller_axis_valid_60)
     );
 
-    // ---------------- Select AUTO or MANUAL commands ----------------
-    wire manual_mode;
+    // A complete report crosses 60 -> 50 MHz using a request/ack handshake.
+    controller_cdc u_controller_cdc (
+        .src_clk(clk60), .dst_clk(clk), .rst_n(rst_n),
+        .src_update(controller_update_60),
+        .src_digital(controller_digital_60),
+        .src_x(controller_x_60), .src_y(controller_y_60),
+        .src_axis_valid(controller_axis_valid_60), .src_back(controller_back_60),
+        .dst_update(controller_update_50),
+        .dst_digital(controller_digital_50),
+        .dst_x(controller_x_50), .dst_y(controller_y_50),
+        .dst_axis_valid(controller_axis_valid_50), .dst_back(controller_back_50)
+    );
+
+    // KEY1 must be pressed once after reset to arm AUTO. KEY2 selects MANUAL.
+    wire manual_mode, auto_armed;
     wire manual_drive_enable, controller_ready_50, emergency_stop;
-    wire manual_vector_valid;
-    wire [7:0] man_m1_duty, man_m2_duty, man_m3_duty, man_m4_duty;
-    wire [3:0] man_reverse_mask;
-    gamepad_mode_control u_gamepad (
+    wire signed [8:0] manual_m1_cmd, manual_m2_cmd, manual_m3_cmd, manual_m4_cmd;
+    gamepad_mode_control #(.CLK_FREQ_HZ(CLK_FREQ_HZ)) u_gamepad (
         .clk(clk), .rst_n(rst_n),
         .mode_auto_key_n(mode_auto_key_n), .mode_manual_key_n(mode_manual_key_n),
-        .controller_ready_async(controller_ready_60), .controller_act_async(controller_act_60),
-        .controller_back_async(controller_back_60), .manual_mode(manual_mode),
+        .controller_ready_async(controller_ready_60),
+        .controller_update(controller_update_50),
+        .controller_digital(controller_digital_50),
+        .controller_x(controller_x_50), .controller_y(controller_y_50),
+        .controller_axis_valid(controller_axis_valid_50),
+        .controller_back(controller_back_50),
+        .manual_mode(manual_mode), .auto_armed(auto_armed),
         .manual_drive_enable(manual_drive_enable), .controller_ready(controller_ready_50),
         .emergency_stop(emergency_stop),
-        .manual_vector_valid(manual_vector_valid),
-        .manual_m1_duty(man_m1_duty), .manual_m2_duty(man_m2_duty),
-        .manual_m3_duty(man_m3_duty), .manual_m4_duty(man_m4_duty),
-        .manual_reverse_mask(man_reverse_mask)
+        .m1_cmd(manual_m1_cmd), .m2_cmd(manual_m2_cmd),
+        .m3_cmd(manual_m3_cmd), .m4_cmd(manual_m4_cmd)
     );
 
-    // Prevent AUTO commands from reaching motor_driver when MANUAL is
-    // selected and the joystick is centered.
-    wire drive_forward           = manual_mode ? 1'b0 : auto_forward;
-    wire drive_turn_left         = manual_mode ? 1'b0 : auto_turn_left;
-    wire drive_turn_left_strong  = manual_mode ? 1'b0 : auto_turn_left_strong;
-    wire drive_turn_right        = manual_mode ? 1'b0 : auto_turn_right;
-    wire drive_turn_right_strong = manual_mode ? 1'b0 : auto_turn_right_strong;
-    wire drive_search            = manual_mode ? 1'b0 : auto_search;
-    wire drive_search_left       = manual_mode ? 1'b0 : auto_search_left;
-    wire drive_reverse           = 1'b0;
-
-    // AUTO is fully independent of the USB gamepad. In MANUAL, motors run
-    // only while the joystick/D-pad requests a valid vector; releasing it stops motion.
+    // AUTO retains the original differential PID left/right behavior.
+    // MANUAL supplies four independent Mecanum wheel commands.
+    wire signed [8:0] drive_m1_cmd = manual_mode ? manual_m1_cmd : auto_right_cmd;
+    wire signed [8:0] drive_m2_cmd = manual_mode ? manual_m2_cmd : auto_left_cmd;
+    wire signed [8:0] drive_m3_cmd = manual_mode ? manual_m3_cmd : auto_right_cmd;
+    wire signed [8:0] drive_m4_cmd = manual_mode ? manual_m4_cmd : auto_left_cmd;
     wire motor_enable = manual_mode ?
-                        (manual_drive_enable && manual_vector_valid && !emergency_stop) :
-                        sensor_ready;
+                        (manual_drive_enable && !emergency_stop) :
+                        (sensor_ready && auto_armed && !auto_fault_stop);
 
-    // Speaker and marker counter removed. The seven-segment display shows
-    // only the mode (0000=AUTO, 0001=MANUAL), so it cannot inhibit AUTO as before.
+    // 7-segment: 0000=AUTO, 0001=MANUAL. In AUTO, LED3 indicates armed/run.
     wire [31:0] display_value = manual_mode ? 32'h0000_0001 : 32'h0000_0000;
     seg7_74hc595 #(
         .CLK_FREQ_HZ(CLK_FREQ_HZ), .SHIFT_CLK_HZ(1_000_000), .DIGIT_HOLD_US(1_000)
@@ -131,11 +146,12 @@ module robot_gamepad_v4_top #(
     );
 
     // AUTO: LED0/1/2 show left/center/right line detection; LED3 shows motor
-    // enable. MANUAL: LED3 lights when the joystick or D-pad requests a vector.
+    // enable. MANUAL: the four LEDs diagnose USB, mode, enable, and commands.
     wire line_left   = ~sensor_filtered[0] | ~sensor_filtered[1];
     wire line_center = ~sensor_filtered[2];
     wire line_right  = ~sensor_filtered[3] | ~sensor_filtered[4];
-    wire manual_command = manual_vector_valid;
+    wire manual_command = (manual_m1_cmd != 9'sd0) || (manual_m2_cmd != 9'sd0) ||
+                          (manual_m3_cmd != 9'sd0) || (manual_m4_cmd != 9'sd0);
     assign usb_led[0] = manual_mode ? controller_ready_50 : line_left;
     assign usb_led[1] = manual_mode ? 1'b1                : line_center;
     assign usb_led[2] = manual_mode ? motor_enable         : line_right;
@@ -146,14 +162,8 @@ module robot_gamepad_v4_top #(
         .MOTOR_REVERSE_MASK(MOTOR_REVERSE_MASK), .TLP_INVERT(TLP_INVERT)
     ) u_motor (
         .clk(clk), .rst_n(rst_n), .enable(motor_enable),
-        .manual_duty_enable(manual_mode && manual_vector_valid),
-        .manual_m1_duty(man_m1_duty), .manual_m2_duty(man_m2_duty),
-        .manual_m3_duty(man_m3_duty), .manual_m4_duty(man_m4_duty),
-        .manual_reverse_mask(man_reverse_mask),
-        .forward(drive_forward), .turn_left(drive_turn_left),
-        .turn_left_strong(drive_turn_left_strong), .turn_right(drive_turn_right),
-        .turn_right_strong(drive_turn_right_strong), .search(drive_search),
-        .search_left(drive_search_left), .reverse(drive_reverse),
+        .m1_cmd(drive_m1_cmd), .m2_cmd(drive_m2_cmd),
+        .m3_cmd(drive_m3_cmd), .m4_cmd(drive_m4_cmd),
         .tlp_rpwm_1(tlp_rpwm_1), .tlp_lpwm_1(tlp_lpwm_1),
         .tlp_rpwm_2(tlp_rpwm_2), .tlp_lpwm_2(tlp_lpwm_2),
         .tlp_rpwm_3(tlp_rpwm_3), .tlp_lpwm_3(tlp_lpwm_3),

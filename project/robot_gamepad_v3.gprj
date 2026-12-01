@@ -5,8 +5,10 @@
     <Version>5</Version>
     <Device name="GW5A-25A" pn="GW5A-LV25UG324C2/I1">gw5a25a-008</Device>
     <FileList>
-        <File path="src/robot_gamepad_v4_top.v" type="file.verilog" enable="1"/>
+        <File path="src/robot_gamepad_v3_top.v" type="file.verilog" enable="1"/>
+        <File path="src/mecanum_mix.v" type="file.verilog" enable="1"/>
         <File path="src/gamepad_mode_control.v" type="file.verilog" enable="1"/>
+        <File path="src/controller_cdc.v" type="file.verilog" enable="1"/>
         <File path="src/clk.v" type="file.verilog" enable="1"/>
         <File path="src/debound.v" type="file.verilog" enable="1"/>
         <File path="src/seg7_74hc595.v" type="file.verilog" enable="1"/>
@@ -21,7 +23,7 @@
         <File path="src/oled_i2c.v" type="file.verilog" enable="1"/>
         <File path="src/usb_input_core.v" type="file.verilog" enable="1"/>
         <File path="src/gowin_pll60.v" type="file.verilog" enable="1"/>
-        <File path="src/robot_gamepad_v4.cst" type="file.cst" enable="1"/>
-        <File path="src/robot_gamepad_v4.sdc" type="file.sdc" enable="1"/>
+        <File path="src/robot_gamepad_v3.cst" type="file.cst" enable="1"/>
+        <File path="src/robot_gamepad_v3.sdc" type="file.sdc" enable="1"/>
     </FileList>
 </Project>

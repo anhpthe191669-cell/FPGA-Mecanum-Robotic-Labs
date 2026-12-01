@@ -32,7 +32,11 @@ module usb_input_core #(
     output wire [3:0] controller_act,    // {right/B, left/X, down/A, up/Y}
     output wire       controller_start,
     output wire       controller_back,
-    output wire       controller_update
+    output wire       controller_update,
+    output wire [3:0] controller_digital,
+    output wire signed [7:0] controller_x,
+    output wire signed [7:0] controller_y,
+    output wire       controller_axis_valid
 );
     // ---------------- reset: wait for PLL lock ----------------
     reg [15:0] por_cnt = 16'd0;
@@ -89,7 +93,9 @@ module usb_input_core #(
 
     // ---------------- decoding ----------------
     wire         upd, sel, sta, ev;
-    wire [3:0]   act, st_dir, st_hb, ev_n;
+    wire [3:0]   act, digital_act, st_dir, st_hb, ev_n;
+    wire signed [7:0] axis_x, axis_y;
+    wire         axis_valid;
     wire [15:0]  st_xb;
     wire [7:0]   st_lt, st_rt, st_lx, st_ly, st_rx, st_ry, ev_kind;
     wire [111:0] st_blk, ev_blk;
@@ -97,7 +103,9 @@ module usb_input_core #(
     pad_decode u_dec (
         .clk(clk), .rst(rst), .dev_type(dev_type),
         .report_valid(report_valid), .report(report), .rep_len(rep_len),
-        .upd(upd), .act(act), .sel(sel), .sta(sta),
+        .upd(upd), .act(act), .digital_act(digital_act),
+        .axis_x(axis_x), .axis_y(axis_y), .axis_valid(axis_valid),
+        .sel(sel), .sta(sta),
         .st_dir(st_dir), .st_hb(st_hb), .st_xb(st_xb), .st_lt(st_lt), .st_rt(st_rt),
         .st_lx(st_lx), .st_ly(st_ly), .st_rx(st_rx), .st_ry(st_ry), .st_blk(st_blk),
         .ev(ev), .ev_kind(ev_kind), .ev_n(ev_n), .ev_blk(ev_blk)
@@ -105,11 +113,17 @@ module usb_input_core #(
 
     // These signals share the 60 MHz clock. The top level must synchronize
     // them before use in the robot's 50 MHz clock domain.
-    assign controller_ready  = configured;
+    // A wireless receiver is not equivalent to a connected handset.
+    assign controller_ready  = configured &&
+                              ((dev_type != 3'd4) || pad_link);
     assign controller_act    = act;
     assign controller_start  = sta;
     assign controller_back   = sel;
     assign controller_update = upd;
+    assign controller_digital = digital_act;
+    assign controller_x = axis_x;
+    assign controller_y = axis_y;
+    assign controller_axis_valid = axis_valid;
 
     // ---------------- LED ----------------
     wire [3:0] led_ctrl_o, st_held, st_blink;

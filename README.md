@@ -13,9 +13,9 @@ Open each lab guide for its objectives, tasks, test cases, and submission requir
 | [Lab 01 — Counters and Timing](labs/Lab01-Counters-and-Timing/README.md) | Reset, clock enables, and a decimal counter from 0 to 9 | [`clk.v`](project/src/clk.v) |
 | [Lab 02 — Input Synchronization and Filtering](labs/Lab02-Synchronization-and-Filtering/README.md) | Sensor input synchronization, glitch filtering, and latency measurement | [`debound.v`](project/src/debound.v) |
 | [Lab 03 — FSM and Seven-Segment Display](labs/Lab03-Seven-Segment-Display/README.md) | BCD display, serial shifting, and output latching through a 74HC595 | [`seg7_74hc595.v`](project/src/seg7_74hc595.v) |
-| [Lab 04 — Line Sensors and Direction Decoding](labs/Lab04-Line-Sensor-Control/README.md) | Five active-low sensors, 32 input patterns, and line-loss handling | [`line_search.v`](project/src/line_search.v) |
-| [Lab 05 — PWM and Motor Drivers](labs/Lab05-PWM-Motor-Driver/README.md) | Duty cycle, direction signals, and testing four motor channels | [`motor_4_banh_doc_lap.v`](project/src/motor_4_banh_doc_lap.v) |
-| [Lab 06 — System Integration](labs/Lab06-System-Integration/README.md) | AUTO/MANUAL modes, line following, and USB gamepad control | [`robot_gamepad_v4_top.v`](project/src/robot_gamepad_v4_top.v) |
+| [Lab 04 — Line Sensors and PID Control](labs/Lab04-Line-Sensor-Control/README.md) | Five active-low sensors, weighted error, integer PID, and line-loss timeouts | [`line_search.v`](project/src/line_search.v) |
+| [Lab 05 — PWM and Motor Drivers](labs/Lab05-PWM-Motor-Driver/README.md) | Signed wheel commands, PWM, calibration, and independent acceleration ramps | [`motor_4_banh_doc_lap.v`](project/src/motor_4_banh_doc_lap.v) |
+| [Lab 06 — System Integration](labs/Lab06-System-Integration/README.md) | AUTO arming, analog left-stick Mecanum control, CDC, and a report watchdog | [`robot_gamepad_v3_top.v`](project/src/robot_gamepad_v3_top.v) |
 
 ## Repository Structure
 
@@ -37,12 +37,13 @@ FPGA-Mecanum-Robotic-Labs/
 └── project/
     ├── README.md                        # Baseline project information
     ├── UPSTREAM.md                      # Source attribution and usage rights
-    ├── robot_gamepad_v4.gprj             # Gowin project
+    ├── robot_gamepad_v3.gprj             # Gowin project
     ├── build.tcl                        # Build script
+    ├── sim/                             # Six testbenches, runner, and integrity checker
     └── src/                             # RTL, pin constraints, and timing constraints
 ```
 
-Each directory in `labs/` contains its own README guide. All labs share the baseline RTL in [`project/src/`](project/src/). Students create testbenches and modify the relevant modules as required by each lab.
+Each directory in `labs/` contains its own README guide. All labs share the baseline RTL in [`project/src/`](project/src/), taken from `v3_mecanum_joystick_trai_PID/v3`. Six reference testbenches are included in [`project/sim/`](project/sim/README.md). Students extend the tests and modify the relevant modules as required by each lab.
 
 ## Software and Hardware Requirements
 
@@ -65,7 +66,7 @@ cd FPGA-Mecanum-Robotic-Labs
 This repository is public and can be downloaded or cloned without signing in to GitHub.
 
 1. Read [`docs/SETUP.md`](docs/SETUP.md) and prepare the required software, board, and peripherals.
-2. Open [`project/robot_gamepad_v4.gprj`](project/robot_gamepad_v4.gprj) in Gowin EDA. Check the target device and the top module, `robot_gamepad_v4_top`.
+2. Open [`project/robot_gamepad_v3.gprj`](project/robot_gamepad_v3.gprj) in Gowin EDA. Check the target device and the top module, `robot_gamepad_v3_top`.
 3. Build the baseline project to verify the toolchain before making changes. Program the board only after a successful build and pinout verification.
 4. Start with [Lab 01](labs/Lab01-Counters-and-Timing/README.md), create a testbench, run the required test cases, and record the results.
 5. Continue through the remaining labs. Use a separate Git branch or working copy to keep track of the changes for each lab.
@@ -93,14 +94,14 @@ Suggested grading scheme:
 ## Safety and Current Limitations
 
 - Never connect motors directly to the FPGA. During initial motor tests, raise the wheels off the work surface and limit the supply current.
-- Check the pin assignments in [`robot_gamepad_v4.cst`](project/src/robot_gamepad_v4.cst). Disconnect power before changing any wiring.
-- In AUTO mode, the robot continues searching when the line is lost. The BACK button stops motion only in MANUAL mode. Use an independent motor-power cutoff for emergency stopping.
-- Unplugging the USB receiver and losing the radio link between the gamepad and receiver are separate test cases. The current RTL does not guarantee detection of radio-link loss to stop the motors.
+- Check the pin assignments in [`robot_gamepad_v3.cst`](project/src/robot_gamepad_v3.cst). Disconnect power before changing any wiring.
+- After reset, AUTO is selected but disarmed. KEY1 arms AUTO; KEY2 selects MANUAL. With the default parameters, AUTO searches for approximately 500 ms after line loss and stops after approximately 120 ms of continuous all-sensor detection. A normal line pattern clears the fault automatically and can restart motion.
+- BACK/SELECT, loss of controller readiness, and the 250 ms report watchdog inhibit MANUAL drive. For a wireless Xbox 360 receiver, readiness also requires `pad_link`. These controls do not inhibit AUTO. Test USB removal, radio-link loss, and missing reports separately; use an independent motor-power cutoff for emergency stopping.
 - The USB-over-GPIO interface is experimental and has not been certified for USB compliance.
 
 ## Project Status and Source Attribution
 
-These guides were prepared from the lab materials and cross-checked against the v4 project source. The repository currently provides lab instructions and baseline RTL. It does not include a testbench suite, simulation results, hardware measurements, or a bitstream. Students must add evidence from their own tests.
+The baseline now uses the supplied `v3_mecanum_joystick_trai_PID/v3` project. The six included module testbenches pass with Icarus Verilog 13.0 after correcting two testbench assumptions. A local joystick-scaling optimization also passes comparison with the original arithmetic implementation. Gowin V1.9.11.01 Education completed synthesis and place-and-route with no setup/hold violations under the supplied constraints; see the [verification notes](project/sim/README.md) for results, scope, and commands. These checks do not validate the complete USB stack, physical wiring, or robot behavior. No hardware measurements or bitstream are included. Students must add evidence from their own tests.
 
 Source attribution and usage information are recorded in [`project/UPSTREAM.md`](project/UPSTREAM.md). No repository-wide license has been selected. The file `project/src/gowin_pll60.v` contains a Gowin copyright notice. Public availability does not grant a license to reuse or redistribute the contents; check the applicable permissions and terms before doing so.
 

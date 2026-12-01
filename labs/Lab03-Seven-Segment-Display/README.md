@@ -7,7 +7,7 @@ Trace the shift/latch FSM and understand how multiple digits are driven through 
 ## Reference Files
 
 - [`project/src/seg7_74hc595.v`](../../project/src/seg7_74hc595.v) — the display driver module.
-- [`project/src/robot_gamepad_v4_top.v`](../../project/src/robot_gamepad_v4_top.v) — display integration in the current system.
+- [`project/src/robot_gamepad_v3_top.v`](../../project/src/robot_gamepad_v3_top.v) — display integration in the current system.
 
 ## Tasks
 

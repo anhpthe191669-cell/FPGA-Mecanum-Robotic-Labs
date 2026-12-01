@@ -27,6 +27,10 @@ module pad_decode (
     // ---- LED outputs ----
     output reg          upd,          // pulse: new button state
     output reg  [3:0]   act,
+    // Drive-only buttons (no stick-to-digital quantization).
+    output reg  [3:0]   digital_act,
+    output reg  signed [7:0] axis_x, axis_y, // up/right positive
+    output reg          axis_valid,
     output reg          sel,
     output reg          sta,
     // ---- OLED outputs ----
@@ -70,6 +74,15 @@ module pad_decode (
         (hat_v && (hat == 4'd7 || hat == 4'd0 || hat == 4'd1)) | (r1 < 8'h40) | (r4 < 8'h40) };
     wire [7:0] b5 = r5, b6 = r6;
     wire [3:0] p_btn = b5[7:4];
+    wire [3:0] p_hat = {
+        (hat_v && (hat == 4'd1 || hat == 4'd2 || hat == 4'd3)),
+        (hat_v && (hat == 4'd5 || hat == 4'd6 || hat == 4'd7)),
+        (hat_v && (hat == 4'd3 || hat == 4'd4 || hat == 4'd5)),
+        (hat_v && (hat == 4'd7 || hat == 4'd0 || hat == 4'd1))
+    };
+    wire signed [8:0] hid_x = $signed({1'b0, r0}) - 9'sd128;
+    wire signed [8:0] hid_y = 9'sd128 - $signed({1'b0, r1});
+
 
     // ---------------- Xbox 360 ----------------
     wire       xw_pad = (rep_len >= 7'd18) && (r1 == 8'h01) && (r4 == 8'h00);
@@ -84,13 +97,16 @@ module pad_decode (
         xb2[2] | (lx[15:14] == 2'b10),       // left  (LX <  -16384)
         xb2[1] | (ly[15:14] == 2'b10),       // down  (LY <  -16384)
         xb2[0] | (ly[15:14] == 2'b01) };     // up    (LY >= +16384)
-    wire [3:0] x_face = { xb3[5], xb3[6], xb3[4], xb3[7] };   // {B, X, A, Y}
+    wire [3:0] x_face = { xb3[5], xb3[6], xb3[4], xb3[7] };
+    wire [3:0] x_buttons = xb2[3:0] | x_face;   // {B, X, A, Y}
 
     always @(posedge clk) begin
         upd <= 1'b0;
         ev  <= 1'b0;
         if (rst) begin
             act <= 4'd0; sel <= 1'b0; sta <= 1'b0;
+            digital_act <= 4'd0;
+            axis_x <= 8'sd0; axis_y <= 8'sd0; axis_valid <= 1'b0;
             st_dir <= 4'd0; st_hb <= 4'd0; st_xb <= 16'd0;
             st_lt <= 8'd0; st_rt <= 8'd0; st_lx <= 8'd0; st_ly <= 8'd0; st_rx <= 8'd0; st_ry <= 8'd0;
             st_blk <= 112'd0;
@@ -100,21 +116,38 @@ module pad_decode (
                 ev <= 1'b1; ev_kind <= "K"; ev_n <= 4'd8; ev_blk <= report[0 +: 112];
                 st_blk <= report[0 +: 112];
                 if (!k_rollover) begin
-                    upd <= 1'b1; act <= k_dir; sel <= 1'b0; sta <= 1'b0; st_dir <= k_dir;
+                    upd <= 1'b1; act <= k_dir; digital_act <= k_dir;
+                    axis_valid <= 1'b0; axis_x <= 8'sd0; axis_y <= 8'sd0;
+                    sel <= 1'b0; sta <= 1'b0; st_dir <= k_dir;
                 end
             end
             DT_HID: begin
                 ev <= 1'b1; ev_kind <= "P"; ev_n <= 4'd8; ev_blk <= report[0 +: 112];
                 st_blk <= report[0 +: 112];
-                upd <= 1'b1; act <= p_dir | p_btn; sel <= b6[4]; sta <= b6[5];
+                // This decoder targets 8-byte DragonRise reports. A shorter
+                // malformed packet must not translate zero-filled axes into
+                // full forward/reverse throttle.
+                if (rep_len >= 7'd8) begin
+                upd <= 1'b1; act <= p_dir | p_btn;
+                digital_act <= p_hat | p_btn;
+                // Preserve partial deflection in both negative directions.
+                // HID x spans -128..127, y spans -127..128.
+                axis_x <= hid_x[7:0];
+                axis_y <= (hid_y > 9'sd127) ? 8'sd127 : hid_y[7:0];
+                axis_valid <= 1'b1;
+                sel <= b6[4]; sta <= b6[5];
                 st_dir <= p_dir; st_hb <= p_btn;
+                end
             end
             default: begin                                     // Xbox 360
                 ev <= 1'b1;
                 if (x_pad) begin
                     ev_kind <= "X"; ev_n <= 4'd14; ev_blk <= xblk;
                     st_blk <= xblk;
-                    upd <= 1'b1; act <= x_dir | x_face; sel <= xb2[5]; sta <= xb2[4];
+                    upd <= 1'b1; act <= x_dir | x_face;
+                    digital_act <= x_buttons;
+                    axis_x <= lx[15:8]; axis_y <= ly[15:8]; axis_valid <= 1'b1;
+                    sel <= xb2[5]; sta <= xb2[4];
                     st_dir <= x_dir; st_xb <= {xb3, xb2};
                     st_lt <= xblk[32 +: 8]; st_rt <= xblk[40 +: 8];
                     st_lx <= lx[15:8]; st_ly <= ly[15:8]; st_rx <= rx[15:8]; st_ry <= ry[15:8];

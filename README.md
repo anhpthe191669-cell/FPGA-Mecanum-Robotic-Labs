@@ -1,4 +1,6 @@
-# FPGA Mecanum Robot — Six Verilog Labs
+# FPGA-Mecanum-Robotic-Labs
+
+Six Verilog Labs — FPGA Mecanum Robot
 
 Bộ bài thực hành thiết kế số bằng Verilog-2001 trên Gowin ACG525 / GW5A-25A. Sáu lab tiến dần từ clock-enable và bộ lọc đầu vào đến robot dò line, PWM bốn động cơ và điều khiển USB gamepad.
 

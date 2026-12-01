@@ -1,32 +1,32 @@
 # FPGA-Mecanum-Robotic-Labs
 
-**Bộ 6 bài thực hành thiết kế số với Verilog trên robot Mecanum dò line.**
+**Six hands-on digital design labs using Verilog and a line-following Mecanum robot.**
 
-Repository dành cho việc học và thực hành trên board **Gowin ACG525 / GW5A-25A**, sử dụng **Verilog-2001**. Các bài học đi từ bộ đếm, đồng bộ tín hiệu và hiển thị đến xử lý cảm biến dò line, điều khiển bốn động cơ và tích hợp tay cầm USB.
+This repository provides learning materials for the **Gowin ACG525 / GW5A-25A** board using **Verilog-2001**. The labs progress from counters, input synchronization, and displays to line-sensor processing, four-motor control, and USB gamepad integration.
 
-## Danh sách bài thực hành
+## Lab Overview
 
-Mở liên kết của từng lab để xem mục tiêu, nhiệm vụ, các trường hợp kiểm thử và yêu cầu nộp bài. Nên thực hiện theo thứ tự từ Lab 01 đến Lab 06.
+Open each lab guide for its objectives, tasks, test cases, and submission requirements. Complete the labs in order, from Lab 01 to Lab 06.
 
-| Bài thực hành | Nội dung chính | Mã nguồn tham khảo |
+| Lab | Main Topics | Reference RTL |
 |---|---|---|
-| [Lab 01 — Bộ đếm và nhịp thời gian](labs/Lab01-Counters-and-Timing/README.md) | Reset, clock-enable và bộ đếm thập phân 0–9 | [`clk.v`](project/src/clk.v) |
-| [Lab 02 — Đồng bộ đầu vào và lọc ổn định](labs/Lab02-Synchronization-and-Filtering/README.md) | Đồng bộ tín hiệu cảm biến, lọc xung nhiễu và đo độ trễ | [`debound.v`](project/src/debound.v) |
-| [Lab 03 — FSM và LED 7 đoạn](labs/Lab03-Seven-Segment-Display/README.md) | Hiển thị BCD, dịch dữ liệu và chốt đầu ra qua 74HC595 | [`seg7_74hc595.v`](project/src/seg7_74hc595.v) |
-| [Lab 04 — Cảm biến line và giải mã hướng](labs/Lab04-Line-Sensor-Control/README.md) | Năm cảm biến active-low, 32 mẫu đầu vào và xử lý mất line | [`line_search.v`](project/src/line_search.v) |
-| [Lab 05 — PWM và driver động cơ](labs/Lab05-PWM-Motor-Driver/README.md) | Duty cycle, tín hiệu chiều quay và kiểm thử bốn kênh động cơ | [`motor_4_banh_doc_lap.v`](project/src/motor_4_banh_doc_lap.v) |
-| [Lab 06 — Tích hợp hệ thống](labs/Lab06-System-Integration/README.md) | Chế độ AUTO/MANUAL, dò line và điều khiển bằng USB gamepad | [`robot_gamepad_v4_top.v`](project/src/robot_gamepad_v4_top.v) |
+| [Lab 01 — Counters and Timing](labs/Lab01-Counters-and-Timing/README.md) | Reset, clock enables, and a decimal counter from 0 to 9 | [`clk.v`](project/src/clk.v) |
+| [Lab 02 — Input Synchronization and Filtering](labs/Lab02-Synchronization-and-Filtering/README.md) | Sensor input synchronization, glitch filtering, and latency measurement | [`debound.v`](project/src/debound.v) |
+| [Lab 03 — FSM and Seven-Segment Display](labs/Lab03-Seven-Segment-Display/README.md) | BCD display, serial shifting, and output latching through a 74HC595 | [`seg7_74hc595.v`](project/src/seg7_74hc595.v) |
+| [Lab 04 — Line Sensors and Direction Decoding](labs/Lab04-Line-Sensor-Control/README.md) | Five active-low sensors, 32 input patterns, and line-loss handling | [`line_search.v`](project/src/line_search.v) |
+| [Lab 05 — PWM and Motor Drivers](labs/Lab05-PWM-Motor-Driver/README.md) | Duty cycle, direction signals, and testing four motor channels | [`motor_4_banh_doc_lap.v`](project/src/motor_4_banh_doc_lap.v) |
+| [Lab 06 — System Integration](labs/Lab06-System-Integration/README.md) | AUTO/MANUAL modes, line following, and USB gamepad control | [`robot_gamepad_v4_top.v`](project/src/robot_gamepad_v4_top.v) |
 
-## Cấu trúc repository
+## Repository Structure
 
 ```text
 FPGA-Mecanum-Robotic-Labs/
 ├── README.md
 ├── CONTRIBUTING.md
 ├── docs/
-│   ├── SETUP.md                         # Chuẩn bị, build và an toàn
-│   ├── REPORT_TEMPLATE.md               # Mẫu báo cáo thực hành
-│   └── GITHUB_SETUP.md                  # Hướng dẫn sử dụng Git/GitHub
+│   ├── SETUP.md                         # Setup, build, and safety guide
+│   ├── REPORT_TEMPLATE.md               # Lab report template
+│   └── GITHUB_SETUP.md                  # Git/GitHub guide
 ├── labs/
 │   ├── Lab01-Counters-and-Timing/
 │   ├── Lab02-Synchronization-and-Filtering/
@@ -35,71 +35,75 @@ FPGA-Mecanum-Robotic-Labs/
 │   ├── Lab05-PWM-Motor-Driver/
 │   └── Lab06-System-Integration/
 └── project/
-    ├── README.md                        # Thông tin project nền
-    ├── UPSTREAM.md                      # Nguồn và quyền sử dụng
-    ├── robot_gamepad_v4.gprj             # Project Gowin
-    ├── build.tcl                        # Script build
-    └── src/                             # RTL và tệp ràng buộc chân/timing
+    ├── README.md                        # Baseline project information
+    ├── UPSTREAM.md                      # Source attribution and usage rights
+    ├── robot_gamepad_v4.gprj             # Gowin project
+    ├── build.tcl                        # Build script
+    └── src/                             # RTL, pin constraints, and timing constraints
 ```
 
-Mỗi thư mục trong `labs/` có một README hướng dẫn riêng. Các lab sử dụng chung mã nguồn nền trong [`project/src/`](project/src/); người học tạo testbench và chỉnh sửa các module theo yêu cầu của từng bài.
+Each directory in `labs/` contains its own README guide. All labs share the baseline RTL in [`project/src/`](project/src/). Students create testbenches and modify the relevant modules as required by each lab.
 
-## Yêu cầu phần mềm và thiết bị
+## Software and Hardware Requirements
 
-- **Phần mềm:** Gowin EDA có hỗ trợ GW5A-25A và một công cụ mô phỏng Verilog tương thích, chẳng hạn Icarus Verilog hoặc simulator của Gowin.
-- **Board:** ACG525, thiết bị `GW5A-LV25UG324C2/I1`, clock hệ thống 50 MHz và cáp nạp tương thích.
-- **Ngoại vi:** LED 7 đoạn qua 74HC595, năm cảm biến dò line và USB gamepad/receiver cho các bài tương ứng.
-- **Động cơ:** bốn động cơ cho robot Mecanum, driver BTS7960 phù hợp và nguồn động cơ riêng có giới hạn dòng; nối GND chung theo sơ đồ đã xác minh.
+- **Software:** Gowin EDA with GW5A-25A device support and a compatible Verilog simulator, such as Icarus Verilog or a Gowin simulator.
+- **Board:** ACG525 with the `GW5A-LV25UG324C2/I1` device, a 50 MHz system clock, and a compatible programming cable.
+- **Peripherals:** A seven-segment display driven through a 74HC595, five line sensors, and a USB gamepad/receiver for the relevant labs.
+- **Motors:** Four motors for the Mecanum robot, suitable BTS7960 drivers, and a separate motor supply with current limiting. Connect a common ground according to the verified wiring diagram.
 
-Xem [hướng dẫn chuẩn bị môi trường và an toàn](docs/SETUP.md) để kiểm tra kết nối, pinout và quy trình build trước khi thử phần cứng.
+Read the [setup and safety guide](docs/SETUP.md) for wiring checks, pin assignments, and the build procedure before testing the hardware.
 
-## Bắt đầu thực hành
+## Getting Started
 
-Tải repository bằng **Code → Download ZIP** trên GitHub và giải nén, hoặc dùng Git:
+Select **Code → Download ZIP** on GitHub and extract the archive, or clone the repository with Git:
 
 ```bash
 git clone https://github.com/anhpthe191669-cell/FPGA-Mecanum-Robotic-Labs.git
 cd FPGA-Mecanum-Robotic-Labs
 ```
 
-Repository Private yêu cầu tài khoản có quyền truy cập khi tải hoặc clone.
+This repository is public and can be downloaded or cloned without signing in to GitHub.
 
-1. Đọc [`docs/SETUP.md`](docs/SETUP.md) và chuẩn bị phần mềm, board, ngoại vi cần dùng.
-2. Mở [`project/robot_gamepad_v4.gprj`](project/robot_gamepad_v4.gprj) bằng Gowin EDA; kiểm tra device và top module `robot_gamepad_v4_top`.
-3. Build project nền để kiểm tra môi trường trước khi chỉnh sửa. Chỉ nạp board sau khi build thành công và xác nhận pinout.
-4. Bắt đầu với [Lab 01](labs/Lab01-Counters-and-Timing/README.md), tạo testbench, thực hiện các trường hợp kiểm thử và lưu kết quả.
-5. Hoàn thành lần lượt các lab còn lại. Tạo nhánh Git hoặc bản sao riêng để lưu phần thay đổi của từng bài.
+1. Read [`docs/SETUP.md`](docs/SETUP.md) and prepare the required software, board, and peripherals.
+2. Open [`project/robot_gamepad_v4.gprj`](project/robot_gamepad_v4.gprj) in Gowin EDA. Check the target device and the top module, `robot_gamepad_v4_top`.
+3. Build the baseline project to verify the toolchain before making changes. Program the board only after a successful build and pinout verification.
+4. Start with [Lab 01](labs/Lab01-Counters-and-Timing/README.md), create a testbench, run the required test cases, and record the results.
+5. Continue through the remaining labs. Use a separate Git branch or working copy to keep track of the changes for each lab.
 
-Thông tin chi tiết về project nằm trong [`project/README.md`](project/README.md). Hướng dẫn commit và push nằm trong [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP.md); quy tắc đóng góp nằm trong [`CONTRIBUTING.md`](CONTRIBUTING.md).
+See [`project/README.md`](project/README.md) for project details, [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP.md) for commit and push instructions, and [`CONTRIBUTING.md`](CONTRIBUTING.md) for contribution guidelines.
 
-## Báo cáo và đánh giá
+## Reports and Assessment
 
-Sử dụng [mẫu báo cáo thực hành](docs/REPORT_TEMPLATE.md) cho từng lab. Bài nộp gồm:
+Use the [lab report template](docs/REPORT_TEMPLATE.md) for each lab. Each submission should include:
 
-- Mã nguồn và testbench đã thực hiện.
-- Waveform mô phỏng hoặc ảnh/video chạy board, tùy yêu cầu từng bài.
-- Bảng kết quả các trường hợp kiểm thử, thông số thiết lập và phiên bản mã nguồn.
-- Giải thích nguyên lý, câu trả lời cho câu hỏi của lab và các lỗi đã xử lý.
+- Your source code and testbenches.
+- Simulation waveforms or photos/videos of hardware tests, as required by the lab.
+- A test results table, configuration settings, and the source code version.
+- An explanation of the design, answers to the lab questions, and a record of issues resolved.
 
-Thang điểm gợi ý:
+Suggested grading scheme:
 
-| Tiêu chí | Tỷ trọng |
+| Criterion | Weight |
 |---|---|
-| Thiết kế đúng yêu cầu, build/mô phỏng được | 40% |
-| Kiểm thử đủ trường hợp và có bằng chứng | 30% |
-| Giải thích nguyên lý và trả lời câu hỏi | 20% |
-| Trình bày mã nguồn và báo cáo | 10% |
+| Design meets the requirements and builds/simulates successfully | 40% |
+| Test coverage and supporting evidence | 30% |
+| Explanation of principles and answers to questions | 20% |
+| Source code and report presentation | 10% |
 
-## An toàn và giới hạn hiện tại
+## Safety and Current Limitations
 
-- Không nối động cơ trực tiếp vào FPGA. Lần đầu thử động cơ phải kê bánh khỏi mặt bàn và giới hạn dòng nguồn.
-- Kiểm tra chân kết nối trong [`robot_gamepad_v4.cst`](project/src/robot_gamepad_v4.cst); ngắt nguồn trước khi thay đổi dây nối.
-- Ở chế độ AUTO, robot tiếp tục tìm line khi mất line. Phím BACK chỉ dừng trong MANUAL; cần công tắc ngắt nguồn động cơ độc lập để dừng khẩn cấp.
-- Rút receiver USB và mất kết nối radio giữa tay cầm với receiver là hai tình huống kiểm thử riêng. RTL hiện tại chưa bảo đảm phát hiện mất radio để dừng động cơ.
-- Giao diện USB qua GPIO đang ở mức thử nghiệm; chưa có chứng nhận tuân thủ USB.
+- Never connect motors directly to the FPGA. During initial motor tests, raise the wheels off the work surface and limit the supply current.
+- Check the pin assignments in [`robot_gamepad_v4.cst`](project/src/robot_gamepad_v4.cst). Disconnect power before changing any wiring.
+- In AUTO mode, the robot continues searching when the line is lost. The BACK button stops motion only in MANUAL mode. Use an independent motor-power cutoff for emergency stopping.
+- Unplugging the USB receiver and losing the radio link between the gamepad and receiver are separate test cases. The current RTL does not guarantee detection of radio-link loss to stop the motors.
+- The USB-over-GPIO interface is experimental and has not been certified for USB compliance.
 
-## Trạng thái và nguồn mã
+## Project Status and Source Attribution
 
-Bộ hướng dẫn được biên soạn từ tài liệu lab và đối chiếu với mã nguồn project v4. Repository hiện cung cấp hướng dẫn và RTL nền; chưa kèm bộ testbench, kết quả mô phỏng, kết quả đo phần cứng hoặc bitstream. Người học cần bổ sung bằng chứng từ các lần kiểm thử thực tế.
+These guides were prepared from the lab materials and cross-checked against the v4 project source. The repository currently provides lab instructions and baseline RTL. It does not include a testbench suite, simulation results, hardware measurements, or a bitstream. Students must add evidence from their own tests.
 
-Thông tin về nguồn mã và quyền sử dụng được ghi trong [`project/UPSTREAM.md`](project/UPSTREAM.md). Repository chưa có giấy phép chung; tệp `project/src/gowin_pll60.v` có thông báo bản quyền của Gowin. Cần xác nhận quyền phân phối các thành phần và chọn giấy phép phù hợp cho phần nội dung thuộc quyền sở hữu trước khi phát hành công khai.
+Source attribution and usage information are recorded in [`project/UPSTREAM.md`](project/UPSTREAM.md). No repository-wide license has been selected. The file `project/src/gowin_pll60.v` contains a Gowin copyright notice. Public availability does not grant a license to reuse or redistribute the contents; check the applicable permissions and terms before doing so.
+
+## Documentation Language
+
+This main README is in English. The linked lab guides and supporting documentation are currently in Vietnamese.
